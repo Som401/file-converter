@@ -71,4 +71,38 @@ sleep 1
 open -a "$PWD/dist/File Converter.app" "$WORK/clip.mp4"
 sleep 3
 screencapture -x "$SHOTS/video.png"
+osascript -e 'quit app id "io.github.som401.fileconverter"'
+sleep 1
+
+# Two selected PDFs, with the pointer on one: the top slice merges both.
+for name in one two; do sips -s format pdf "$WORK/sample.png" --out "$WORK/$name.pdf" >/dev/null; done
+rm -f "$WORK"/sample.* "$WORK/clip.mp4"
+open "dist/File Converter.app"
+sleep 3
+osascript <<OSA
+tell application "Finder"
+    activate
+    set position of item "one.pdf" of (POSIX file "$WORK" as alias) to {120, 120}
+    set position of item "two.pdf" of (POSIX file "$WORK" as alias) to {320, 120}
+    select {item "one.pdf" of (POSIX file "$WORK" as alias), item "two.pdf" of (POSIX file "$WORK" as alias)}
+end tell
+OSA
+sleep 2
+dist/drag-test "$X" "$Y" "$SHOTS" shortcut pdf-
+if [ -s "$WORK/one merged.pdf" ]; then echo "TEST: merge passed"; else echo "TEST: merge FAILED: $(ls "$WORK")"; failed=1; fi
+
+open -a "$PWD/dist/File Converter.app" "$WORK/one.pdf" "$WORK/two.pdf"
+sleep 3
+screencapture -x "$SHOTS/merge.png"
+osascript -e 'quit app id "io.github.som401.fileconverter"'
+sleep 1
+printf 'A letter\n' > "$WORK/letter.rtf.txt"
+textutil -convert docx "$WORK/letter.rtf.txt" -output "$WORK/letter.docx"
+open -a "$PWD/dist/File Converter.app" "$WORK/letter.docx"
+sleep 3
+osascript -e 'tell application "System Events" to key code 36'
+for _ in $(seq 40); do [ -s "$WORK/letter.pdf" ] && break; sleep 1; done
+if [ -s "$WORK/letter.pdf" ]; then echo "TEST: Word to PDF in the app passed"; else echo "TEST: Word to PDF in the app FAILED"; failed=1; fi
+sleep 1
+screencapture -x "$SHOTS/word.png"
 exit $failed
