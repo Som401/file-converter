@@ -22,8 +22,26 @@ tccutil reset Accessibility io.github.som401.fileconverter >/dev/null 2>&1 || tr
 
 TARGET="/Applications"
 [ -w "$TARGET" ] || { TARGET="$HOME/Applications"; mkdir -p "$TARGET"; }
-rm -rf "$TARGET/File Converter.app"
+APP="$TARGET/File Converter.app"
+
+# Keep an icon that was pasted on the app in Finder's Get Info window. Finder
+# stores it in a hidden file inside the app, plus a flag on the app itself.
+ICON=$'Icon\r'
+SAVED="$(mktemp -d)"
+trap 'rm -rf "$SAVED"' EXIT
+if [ -e "$APP/$ICON" ]; then
+    cp -p "$APP/$ICON" "$SAVED/$ICON"
+    xattr -px com.apple.FinderInfo "$APP" > "$SAVED/flag" 2>/dev/null || true
+fi
+
+rm -rf "$APP"
 cp -R "dist/File Converter.app" "$TARGET/"
+
+if [ -e "$SAVED/$ICON" ] && [ -s "$SAVED/flag" ]; then
+    cp -p "$SAVED/$ICON" "$APP/$ICON"
+    xattr -wx com.apple.FinderInfo "$(tr -d ' \n' < "$SAVED/flag")" "$APP"
+    echo "Kept your custom icon."
+fi
 echo "Installed in $TARGET. Opening it now."
 open "$TARGET/File Converter.app"
 

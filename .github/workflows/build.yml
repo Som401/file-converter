@@ -30,6 +30,22 @@ jobs:
             "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAccessibility', 'io.github.som401.fileconverter', 0, 2, 4, 1, 'UNUSED', 0);"
       - name: Use the wheel with a real mouse and keyboard
         run: ./scripts/drag-test.sh
+      - name: Install, then update without losing a custom icon
+        run: |
+          ./install.sh
+          APP="/Applications/File Converter.app"
+          [ -d "$APP" ] || APP="$HOME/Applications/File Converter.app"
+          cat > /tmp/set-icon.swift <<'EOF'
+          import AppKit
+          let icon = NSImage(contentsOfFile: "/System/Library/CoreServices/Finder.app/Contents/Resources/Finder.icns")!
+          exit(NSWorkspace.shared.setIcon(icon, forFile: CommandLine.arguments[1]) ? 0 : 1)
+          EOF
+          swift /tmp/set-icon.swift "$APP"
+          before="$(xattr -px com.apple.FinderInfo "$APP")"
+          ./install.sh
+          test "$before" = "$(xattr -px com.apple.FinderInfo "$APP")"
+          xattr -p com.apple.ResourceFork "$APP/"$'Icon\r' | head -c 1 | grep -q .
+          sleep 2; pgrep -f "$APP" && echo "TEST: update kept the custom icon and started"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
