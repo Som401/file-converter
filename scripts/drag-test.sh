@@ -89,11 +89,31 @@ end tell
 OSA
 sleep 2
 dist/drag-test "$X" "$Y" "$SHOTS" shortcut pdf-
-if [ -s "$WORK/one merged.pdf" ]; then echo "TEST: merge passed"; else echo "TEST: merge FAILED: $(ls "$WORK")"; failed=1; fi
+cat > /tmp/pages.swift <<'EOF'
+import PDFKit
+print(PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1]))?.pageCount ?? 0)
+EOF
+if [ "$(swift /tmp/pages.swift "$WORK/one merged.pdf")" = 2 ]; then echo "TEST: merge passed"; else echo "TEST: merge FAILED: $(ls "$WORK")"; failed=1; fi
 
+# With the window closed, opening files has to bring it back.
+open "dist/File Converter.app"
+sleep 1
+osascript -e 'tell application "System Events" to keystroke "w" using command down'
+sleep 7
+screencapture -x "$SHOTS/closed.png"
 open -a "$PWD/dist/File Converter.app" "$WORK/one.pdf" "$WORK/two.pdf"
 sleep 3
 screencapture -x "$SHOTS/merge.png"
+osascript -e 'quit app id "io.github.som401.fileconverter"'
+sleep 1
+open -a "$PWD/dist/File Converter.app" "$WORK/one merged.pdf"
+sleep 3
+dist/drag-test 741 597 "$SHOTS" click
+sleep 1
+screencapture -x "$SHOTS/split.png"
+osascript -e 'tell application "System Events" to key code 36'
+sleep 2
+if [ "$(ls "$WORK/one merged split" | wc -l)" -eq 2 ]; then echo "TEST: split passed"; else echo "TEST: split FAILED: $(ls "$WORK")"; failed=1; fi
 osascript -e 'quit app id "io.github.som401.fileconverter"'
 sleep 1
 printf 'A letter\n' > "$WORK/letter.rtf.txt"

@@ -1,5 +1,5 @@
 // Uses the wheel with real mouse and keyboard events, for the automatic build.
-// Usage: drag-test <x> <y> <screenshot folder> drag|shortcut [screenshot prefix]
+// Usage: drag-test <x> <y> <screenshot folder> drag|shortcut|click [screenshot prefix]
 import CoreGraphics
 import Foundation
 
@@ -24,6 +24,13 @@ func capture(_ name: String) {
     process.arguments = ["-x", "\(shots)/\(name).png"]
     try? process.run()
     process.waitUntilExit()
+}
+
+if args[4] == "click" {
+    mouse(.mouseMoved, start)
+    mouse(.leftMouseDown, start)
+    mouse(.leftMouseUp, start)
+    exit(0)
 }
 
 if args[4] == "shortcut" {

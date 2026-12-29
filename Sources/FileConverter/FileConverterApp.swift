@@ -3,25 +3,20 @@ import SwiftUI
 @main
 struct FileConverterApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var store = ConversionStore()
     @State private var showsShortcuts = false
     @State private var showsImporter = false
 
     var body: some Scene {
         Window("File Converter", id: "main") {
-            ContentView(store: store, showsImporter: $showsImporter, showsShortcuts: $showsShortcuts)
+            ContentView(store: appDelegate.store, showsImporter: $showsImporter, showsShortcuts: $showsShortcuts)
+                .modifier(WindowOpener(appDelegate: appDelegate))
         }
         .defaultSize(width: 620, height: 540)
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Add Files…") { showsImporter = true }
-                    .keyboardShortcut("o")
-                    .disabled(store.isConverting)
-                Button("Clear List") { store.clear() }
-                    .keyboardShortcut(.delete)
-                    .disabled(store.items.isEmpty || store.isConverting)
+                FileCommands(store: appDelegate.store, showsImporter: $showsImporter)
             }
             CommandGroup(replacing: .help) {
                 Button("Keyboard Shortcuts") { showsShortcuts = true }
@@ -48,6 +43,31 @@ private struct MenuBarMenu: View {
         Divider()
         Button("Quit File Converter") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+}
+
+/// Lets the app delegate open the main window again after it was closed.
+private struct WindowOpener: ViewModifier {
+    let appDelegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear { appDelegate.showMainWindow = { openWindow(id: "main") } }
+    }
+}
+
+/// The File menu's commands, which follow the list of files.
+private struct FileCommands: View {
+    @ObservedObject var store: ConversionStore
+    @Binding var showsImporter: Bool
+
+    var body: some View {
+        Button("Add Files…") { showsImporter = true }
+            .keyboardShortcut("o")
+            .disabled(store.isConverting)
+        Button("Clear List") { store.clear() }
+            .keyboardShortcut(.delete)
+            .disabled(store.items.isEmpty || store.isConverting)
     }
 }
 

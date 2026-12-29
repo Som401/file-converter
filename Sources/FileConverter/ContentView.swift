@@ -41,7 +41,6 @@ struct ContentView: View {
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: FileKind.readableTypes, allowsMultipleSelection: true) {
             if case .success(let urls) = $0 { store.add(urls) }
         }
-        .onOpenURL { store.add([$0]) }
         .sheet(isPresented: $showsShortcuts) { ShortcutsView() }
     }
 

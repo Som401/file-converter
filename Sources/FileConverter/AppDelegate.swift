@@ -3,6 +3,11 @@ import ConverterCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The files in the main window.
+    let store = ConversionStore()
+    /// Set by the window, which SwiftUI alone can open again once closed.
+    var showMainWindow: (() -> Void)?
+
     private let monitor = DragMonitor()
     private let wheel = WheelController()
     private let hotKey = HotKey()
@@ -20,6 +25,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !hotKey.register({ [weak self] in self?.openWheelAtPointer() }) {
             NSLog("The shortcut \(HotKey.label) is already used by another app.")
         }
+    }
+
+    /// Files opened with the app or dropped on its Dock icon. SwiftUI's onOpenURL
+    /// passes on only the first of several.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        store.add(urls)
+        showMainWindow?()
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func openWheelAtPointer() {
