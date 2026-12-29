@@ -6,6 +6,7 @@ import Foundation
 let args = CommandLine.arguments
 let start = CGPoint(x: Double(args[1])!, y: Double(args[2])!)
 let shots = args[3]
+let prefix = args.count > 5 ? args[5] : ""
 let source = CGEventSource(stateID: .hidSystemState)
 
 func mouse(_ type: CGEventType, _ point: CGPoint) {
@@ -46,7 +47,7 @@ if args[4] == "shortcut" {
     let slice = CGPoint(x: start.x, y: start.y - 90)
     mouse(.mouseMoved, slice)
     usleep(400_000)
-    capture((args.count > 5 ? args[5] : "") + "shortcut-wheel")
+    capture(prefix + "shortcut-wheel")
     mouse(.leftMouseDown, slice)
     mouse(.leftMouseUp, slice)
     usleep(1_500_000)
@@ -63,8 +64,8 @@ shift(true)
 usleep(700_000)
 for step in 1...18 { mouse(.leftMouseDragged, CGPoint(x: center.x, y: center.y - Double(step) * 5)) }
 usleep(500_000)
-capture("wheel")
+capture(prefix + "wheel")
 mouse(.leftMouseUp, CGPoint(x: center.x, y: center.y - 90))
 shift(false)
 usleep(1_500_000)
-capture("result")
+capture(prefix + "result")

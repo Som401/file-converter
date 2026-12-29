@@ -14,9 +14,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: brew install webp libavif ffmpeg
-      - run: brew install --cask libreoffice
-      - run: swift test
       - run: ./build.sh
       - name: Check that the app starts
         run: |
@@ -30,26 +27,7 @@ jobs:
           sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
             "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAccessibility', 'io.github.som401.fileconverter', 0, 2, 4, 1, 'UNUSED', 0);"
       - name: Use the wheel with a real mouse and keyboard
-        run: ./scripts/drag-test.sh
-      - name: Install, then update without losing a custom icon
-        run: |
-          ./install.sh
-          APP="/Applications/File Converter.app"
-          [ -d "$APP" ] || APP="$HOME/Applications/File Converter.app"
-          cat > /tmp/set-icon.swift <<'EOF'
-          import AppKit
-          let icon = NSImage(contentsOfFile: "/System/Library/CoreServices/Finder.app/Contents/Resources/Finder.icns")!
-          exit(NSWorkspace.shared.setIcon(icon, forFile: CommandLine.arguments[1]) ? 0 : 1)
-          EOF
-          swift /tmp/set-icon.swift "$APP"
-          before="$(xattr -px com.apple.FinderInfo "$APP")"
-          ./install.sh
-          [ "$before" = "$(xattr -px com.apple.FinderInfo "$APP")" ] || { echo "TEST: icon flag FAILED"; exit 1; }
-          size="$(xattr -px com.apple.ResourceFork "$APP/"$'Icon\r' | wc -c)"
-          [ "$size" -gt 1000 ] || { echo "TEST: custom icon FAILED, size $size"; exit 1; }
-          sleep 3
-          pgrep -x FileConverter || { echo "TEST: start after update FAILED"; exit 1; }
-          echo "TEST: update kept the custom icon and started"
+        run: ./scripts/desktop-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
