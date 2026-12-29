@@ -4,6 +4,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let monitor = DragMonitor()
     private let wheel = WheelController()
+    private let hotKey = HotKey()
     private let results = ResultsController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -14,6 +15,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.onDragEnd = { [wheel] in wheel.closeSoon() }
         wheel.onDrop = { [results] files, format in results.convert(files, to: format) }
         monitor.start()
+        if !hotKey.register({ [weak self] in self?.openWheelAtPointer() }) {
+            NSLog("The shortcut \(HotKey.label) is already used by another app.")
+        }
+    }
+
+    private func openWheelAtPointer() {
+        guard FinderPointer.isAllowed() else { return }
+        guard let file = FinderPointer.fileUnderPointer(),
+              wheel.show(for: [file], at: NSEvent.mouseLocation, forClicking: true) else {
+            NSSound.beep()
+            return
+        }
     }
 
     /// The app keeps running in the menu bar so that the wheel stays available.

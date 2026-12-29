@@ -26,9 +26,19 @@ end tell
 OSA
 sleep 2
 screencapture -x "$SHOTS/finder.png"
-# Icon positions count from the window's content area, below the title bar.
-dist/drag-test "${DRAG_X:-220}" "${DRAG_Y:-420}" "$SHOTS"
-sleep 1
-ls -la "$WORK"
-test -s "$WORK/sample.jpg"
-echo "The wheel converted the file."
+# Where the icon appears with the window bounds above.
+X="${DRAG_X:-376}" Y="${DRAG_Y:-423}"
+failed=0
+dist/drag-test "$X" "$Y" "$SHOTS" drag
+if [ -s "$WORK/sample.jpg" ]; then echo "TEST: Shift-drag passed"; else echo "TEST: Shift-drag FAILED"; failed=1; fi
+
+rm -f "$WORK/sample.jpg"
+osascript -e 'tell application "Finder" to activate'
+sleep 7
+dist/drag-test "$X" "$Y" "$SHOTS" shortcut
+if [ -s "$WORK/sample.jpg" ]; then echo "TEST: shortcut passed"; else echo "TEST: shortcut FAILED"; failed=1; fi
+
+open -a "$PWD/dist/File Converter.app" "$WORK/sample.png"
+sleep 2
+screencapture -x "$SHOTS/list.png"
+exit $failed

@@ -1,5 +1,5 @@
-// Performs a real Shift-drag with the mouse, for the automatic build.
-// Usage: drag-test <x> <y> <screenshot folder>
+// Uses the wheel with real mouse and keyboard events, for the automatic build.
+// Usage: drag-test <x> <y> <screenshot folder> drag|shortcut
 import CoreGraphics
 import Foundation
 
@@ -24,6 +24,26 @@ func capture(_ name: String) {
     process.arguments = ["-x", "\(shots)/\(name).png"]
     try? process.run()
     process.waitUntilExit()
+}
+
+if args[4] == "shortcut" {
+    mouse(.mouseMoved, start)
+    usleep(300_000)
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: source, virtualKey: 8, keyDown: down)
+        event?.flags = [.maskControl, .maskAlternate]
+        event?.post(tap: .cghidEventTap)
+        usleep(50_000)
+    }
+    usleep(900_000)
+    let slice = CGPoint(x: start.x, y: start.y - 90)
+    mouse(.mouseMoved, slice)
+    usleep(400_000)
+    capture("shortcut-wheel")
+    mouse(.leftMouseDown, slice)
+    mouse(.leftMouseUp, slice)
+    usleep(1_500_000)
+    exit(0)
 }
 
 mouse(.mouseMoved, start)

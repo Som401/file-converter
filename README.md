@@ -12,6 +12,11 @@ Drag files in Finder and hold **Shift**. A wheel of formats appears at the point
 files on one. This works while File Converter is running, and it stays in the menu bar when you
 close its window. You can turn the wheel off in Settings.
 
+Without dragging: point at a file in Finder, press **⌃⌥C** (Control, Option, C) and click a
+format. The first time, macOS asks you to allow File Converter under System Settings, Privacy &
+Security, Accessibility, which lets it see which file is under the pointer. macOS asks again
+after each update.
+
 ## Install
 
 Needs macOS 14 or later and Apple's developer tools (`xcode-select --install`).

@@ -14,7 +14,7 @@ struct ContentView: View {
         Group {
             if store.items.isEmpty { emptyState } else { fileList }
         }
-        .frame(minWidth: 460, minHeight: 320)
+        .frame(minWidth: 520, minHeight: 400)
         .overlay { dropHighlight }
         .dropDestination(for: URL.self) { urls, _ in
             guard !store.isConverting else { return false }
@@ -44,22 +44,32 @@ struct ContentView: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(.secondary)
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
+                .accessibilityHidden(true)
             Text("Drop images to convert")
-                .font(.title2)
-            Button("Add Files…") { showsImporter = true }
-                .controlSize(.large)
-            Text("⌘O")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-            Text("Or hold Shift while dragging a file in Finder")
+                .font(.title2.weight(.semibold))
+            Text("Your files stay on this Mac")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .padding(.top, 8)
+            Button("Add Files…  ⌘O") { showsImporter = true }
+                .controlSize(.large)
+                .buttonStyle(.borderedProminent)
+                .padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 8) {
+                TipRow(keys: "⇧", text: "Hold while dragging a file in Finder")
+                TipRow(keys: HotKey.label, text: "Press while pointing at a file in Finder")
+            }
+            .padding(12)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
+                .padding(16)
+        }
     }
 
     private var fileList: some View {
@@ -89,12 +99,18 @@ struct ContentView: View {
                     .textSelection(.enabled)
             }
             if !store.items.isEmpty {
-                HStack(spacing: 8) {
-                    Picker("Convert to", selection: $store.format) {
-                        ForEach(store.options) { Text($0.displayName).tag($0) }
+                HStack(spacing: 6) {
+                    Text("Convert to").foregroundStyle(.secondary)
+                    ForEach(Array(store.options.enumerated()), id: \.element) { index, format in
+                        FormatButton(format: format, isSelected: store.format == format) { store.format = format }
+                            .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+                            .help("⌘\(index + 1)")
                     }
-                    .fixedSize()
-                    .disabled(store.isConverting)
+                }
+                .disabled(store.isConverting)
+                HStack(spacing: 8) {
+                    Text(store.items.count == 1 ? "1 file" : "\(store.items.count) files")
+                        .foregroundStyle(.secondary)
                     Spacer()
                     if !store.outputs.isEmpty && !store.isConverting {
                         Button("Show in Finder") {
@@ -133,9 +149,7 @@ struct ItemRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: (item.output ?? item.url).path))
-                .resizable()
-                .frame(width: 28, height: 28)
+            Thumbnail(url: item.output ?? item.url)
             VStack(alignment: .leading, spacing: 2) {
                 Text((item.output ?? item.url).lastPathComponent)
                     .lineLimit(1)
@@ -145,7 +159,7 @@ struct ItemRow: View {
             Spacer()
             status
         }
-        .frame(minHeight: 40)
+        .frame(minHeight: 48)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .modifier(DragOut(url: item.output))
@@ -153,11 +167,17 @@ struct ItemRow: View {
 
     @ViewBuilder private var detail: some View {
         switch item.state {
-        case .ready: EmptyView()
+        case .ready: Text(description(of: item.url)).font(.caption).foregroundStyle(.secondary)
         case .converting: Text("Converting…").font(.caption).foregroundStyle(.secondary)
-        case .done: Text("Drag this file anywhere").font(.caption).foregroundStyle(.secondary)
+        case .done(let url): Text("\(description(of: url)) · drag it anywhere").font(.caption).foregroundStyle(.secondary)
         case .failed(let message): Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
         }
+    }
+
+    /// Such as "PNG · 2.4 MB".
+    private func description(of url: URL) -> String {
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        return "\(url.pathExtension.uppercased()) · \(Int64(bytes).formatted(.byteCount(style: .file)))"
     }
 
     @ViewBuilder private var status: some View {
@@ -179,6 +199,56 @@ struct ItemRow: View {
     }
 }
 
+private struct TipRow: View {
+    let keys: String
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            KeyCap(keys: keys).frame(width: 48, alignment: .trailing)
+            Text(text).font(.callout).foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct KeyCap: View {
+    let keys: String
+
+    var body: some View {
+        Text(keys)
+            .font(.callout)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+private struct FormatButton: View {
+    let format: OutputFormat
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(format.displayName)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(
+                    isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.12 : 0.06),
+                    in: RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovered)
+        .animation(.easeOut(duration: 0.15), value: isSelected)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
 /// Lets a finished file be dragged into Finder or another app.
 private struct DragOut: ViewModifier {
     let url: URL?
@@ -195,7 +265,8 @@ private struct DragOut: ViewModifier {
 private struct ShortcutsView: View {
     @Environment(\.dismiss) private var dismiss
     private let shortcuts = [
-        ("Add files", "⌘O"), ("Convert", "⏎"), ("Cancel", "esc"),
+        ("Wheel in Finder, on a file", HotKey.label), ("Wheel in Finder, dragging", "⇧"),
+        ("Add files", "⌘O"), ("Choose a format", "⌘1 to ⌘6"), ("Convert", "⏎"), ("Cancel", "esc"),
         ("Clear list", "⌘⌫"), ("Settings", "⌘,"), ("This list", "⌘/"),
     ]
 
@@ -206,11 +277,7 @@ private struct ShortcutsView: View {
                 ForEach(shortcuts, id: \.0) { name, keys in
                     GridRow {
                         Text(name)
-                        Text(keys)
-                            .font(.callout)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+                        KeyCap(keys: keys)
                     }
                 }
             }
@@ -220,6 +287,6 @@ private struct ShortcutsView: View {
             }
         }
         .padding(20)
-        .frame(width: 280)
+        .frame(width: 340)
     }
 }

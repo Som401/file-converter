@@ -20,7 +20,11 @@ jobs:
           sleep 5
           kill -0 $pid
           kill $pid
-      - name: Convert a file with a real Shift-drag
+      - name: Allow the app to use Accessibility on this test Mac
+        run: |
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+            "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAccessibility', 'io.github.som401.fileconverter', 0, 2, 4, 1, 'UNUSED', 0);"
+      - name: Use the wheel with a real mouse and keyboard
         run: ./scripts/drag-test.sh
       - uses: actions/upload-artifact@v4
         if: always()

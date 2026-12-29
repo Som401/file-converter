@@ -15,6 +15,11 @@ fi
 
 ./build.sh
 
+# Close a running older version. macOS ties the Accessibility permission to the
+# exact build, so the old entry is cleared and the new version asks again.
+osascript -e 'quit app id "io.github.som401.fileconverter"' >/dev/null 2>&1 || true
+tccutil reset Accessibility io.github.som401.fileconverter >/dev/null 2>&1 || true
+
 TARGET="/Applications"
 [ -w "$TARGET" ] || { TARGET="$HOME/Applications"; mkdir -p "$TARGET"; }
 rm -rf "$TARGET/File Converter.app"

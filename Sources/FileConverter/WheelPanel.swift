@@ -9,6 +9,13 @@ final class WheelModel: ObservableObject {
     @Published var options: [OutputFormat] = []
     @Published var highlighted: Int?
     @Published var isShown = false
+    @Published var title = ""
+}
+
+private final class WheelWindow: NSPanel {
+    // Only takes the keyboard when opened by the shortcut, never during a drag.
+    var takesKeyboard = false
+    override var canBecomeKey: Bool { takesKeyboard }
 }
 
 /// The wheel that appears at the pointer during a drag. It must never become the
@@ -18,11 +25,12 @@ final class WheelController {
     var onDrop: (([URL], OutputFormat) -> Void)?
 
     private let model = WheelModel()
-    private let panel: NSPanel
+    private let panel: WheelWindow
+    private var files: [URL] = []
     private let side = wheelGeometry.outerRadius * 2 + 40
 
     init() {
-        panel = NSPanel(
+        panel = WheelWindow(
             contentRect: NSRect(x: 0, y: 0, width: side, height: side),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .popUpMenu
@@ -36,12 +44,28 @@ final class WheelController {
             self?.close()
             self?.onDrop?(files, format)
         }
+        view.onPick = { [weak self] format in
+            guard let self else { return }
+            let files = self.files
+            self.close()
+            if let format { self.onDrop?(files, format) }
+        }
         panel.contentView = view
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification, object: panel, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
     }
 
-    func show(for files: [URL], at point: NSPoint) {
+    /// Opens the wheel for a drag, or for clicking when `forClicking` is true.
+    /// Returns false when the files cannot be converted.
+    @discardableResult
+    func show(for files: [URL], at point: NSPoint, forClicking: Bool = false) -> Bool {
         let options = OutputFormat.options(for: files).filter(\.isAvailable)
-        guard !options.isEmpty else { return }
+        guard !options.isEmpty else { return false }
+        self.files = files
+        model.title = files.count == 1 ? files[0].pathExtension.uppercased() : "\(files.count) files"
         model.options = options
         model.highlighted = nil
 
@@ -51,8 +75,14 @@ final class WheelController {
             origin.y = min(max(origin.y, screen.minY), screen.maxY - side)
         }
         panel.setFrameOrigin(origin)
+        panel.takesKeyboard = forClicking
         panel.orderFrontRegardless()
+        if forClicking {
+            panel.makeKey()
+            panel.makeFirstResponder(panel.contentView)
+        }
         withAnimation(.spring(duration: 0.25)) { model.isShown = true }
+        return true
     }
 
     func close() {
@@ -70,6 +100,8 @@ final class WheelController {
 
 private final class WheelDropView: NSView {
     var onDrop: (([URL], OutputFormat) -> Void)?
+    /// A format chosen by click or keyboard, or nil when cancelled.
+    var onPick: ((OutputFormat?) -> Void)?
     private let model: WheelModel
 
     init(model: WheelModel) {
@@ -79,16 +111,46 @@ private final class WheelDropView: NSView {
         let hosting = NSHostingView(rootView: WheelView(model: model))
         hosting.autoresizingMask = [.width, .height]
         addSubview(hosting)
+        addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
+
+    // MARK: Clicking and keyboard
+
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { self }
+
+    override func mouseMoved(with event: NSEvent) {
+        let slice = slice(at: event.locationInWindow)
+        if model.highlighted != slice { model.highlighted = slice }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onPick?(slice(at: event.locationInWindow).map { model.options[$0] })
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let count = model.options.count
+        switch event.keyCode {
+        case 53: onPick?(nil) // Escape
+        case 36, 76: if let slice = model.highlighted { onPick?(model.options[slice]) } // Return
+        case 124, 125: model.highlighted = model.highlighted.map { ($0 + 1) % count } ?? 0 // Right, down
+        case 123, 126: model.highlighted = model.highlighted.map { ($0 + count - 1) % count } ?? 0 // Left, up
+        default: super.keyDown(with: event)
+        }
+    }
+
+    // MARK: Dropping
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { update(sender) }
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { update(sender) }
     override func draggingExited(_ sender: NSDraggingInfo?) { model.highlighted = nil }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let slice = slice(under: sender),
+        guard let slice = slice(at: sender.draggingLocation),
               let files = sender.draggingPasteboard.readObjects(
                 forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
               !files.isEmpty else { return false }
@@ -99,14 +161,14 @@ private final class WheelDropView: NSView {
     }
 
     private func update(_ sender: NSDraggingInfo) -> NSDragOperation {
-        let slice = slice(under: sender)
+        let slice = slice(at: sender.draggingLocation)
         if model.highlighted != slice { model.highlighted = slice }
         guard slice != nil else { return [] }
         return sender.draggingSourceOperationMask.contains(.copy) ? .copy : .generic
     }
 
-    private func slice(under sender: NSDraggingInfo) -> Int? {
-        let point = convert(sender.draggingLocation, from: nil)
+    private func slice(at windowPoint: NSPoint) -> Int? {
+        let point = convert(windowPoint, from: nil)
         return wheelGeometry.slice(
             at: CGPoint(x: point.x - bounds.midX, y: point.y - bounds.midY), count: model.options.count)
     }
@@ -117,6 +179,15 @@ private struct WheelView: View {
 
     var body: some View {
         ZStack {
+            Circle()
+                .fill(.regularMaterial)
+                .frame(width: wheelGeometry.innerRadius * 2 - 8, height: wheelGeometry.innerRadius * 2 - 8)
+            Text(model.title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: wheelGeometry.innerRadius * 2 - 20)
             ForEach(Array(model.options.enumerated()), id: \.element) { index, format in
                 let isHighlighted = model.highlighted == index
                 let slice = SliceShape(index: index, count: model.options.count)
