@@ -9,12 +9,22 @@ public struct ExternalTool: Sendable {
     public static let cwebp = ExternalTool(name: "cwebp", installCommand: "brew install webp")
     public static let avifenc = ExternalTool(name: "avifenc", installCommand: "brew install libavif")
     public static let ffmpeg = ExternalTool(name: "ffmpeg", installCommand: "brew install ffmpeg")
+    public static let libreOffice = ExternalTool(
+        name: "LibreOffice", installCommand: "brew install --cask libreoffice",
+        paths: ["/Applications/LibreOffice.app/Contents/MacOS/soffice",
+                NSHomeDirectory() + "/Applications/LibreOffice.app/Contents/MacOS/soffice"])
     static let ffprobe = ExternalTool(name: "ffprobe", installCommand: "brew install ffmpeg")
 
+    private let paths: [String]
+
+    init(name: String, installCommand: String, paths: [String]? = nil) {
+        self.name = name
+        self.installCommand = installCommand
+        self.paths = paths ?? ["/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)"]
+    }
+
     public var url: URL? {
-        ["/opt/homebrew/bin", "/usr/local/bin"]
-            .map { URL(fileURLWithPath: $0).appendingPathComponent(name) }
-            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+        paths.first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(fileURLWithPath: $0) }
     }
 
     /// Runs the tool and waits for it to finish.

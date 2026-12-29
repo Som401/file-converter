@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install webp libavif ffmpeg
+      - run: brew install --cask libreoffice
       - run: swift test
       - run: ./build.sh
       - name: Check that the app starts

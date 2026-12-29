@@ -6,7 +6,7 @@ let wheelGeometry = WheelGeometry(innerRadius: 61, outerRadius: 153)
 
 @MainActor
 final class WheelModel: ObservableObject {
-    @Published var options: [OutputFormat] = []
+    @Published var options: [FileAction] = []
     @Published var highlighted: Int? {
         didSet {
             // A light tap on the trackpad as the pointer moves onto a slice.
@@ -31,7 +31,7 @@ private final class WheelWindow: NSPanel {
 /// active window, or Finder would lose focus and end the drag.
 @MainActor
 final class WheelController {
-    var onDrop: (([URL], OutputFormat) -> Void)?
+    var onDrop: (([URL], FileAction) -> Void)?
 
     private let model = WheelModel()
     private let panel: WheelWindow
@@ -74,7 +74,7 @@ final class WheelController {
     /// Returns false when the files cannot be converted.
     @discardableResult
     func show(for files: [URL], at point: NSPoint, forClicking: Bool = false) -> Bool {
-        let options = OutputFormat.options(for: files).filter(\.isAvailable)
+        let options = FileAction.options(for: files).filter { $0.missingTool(for: files) == nil }
         guard !options.isEmpty else { return false }
         self.files = files
         previousApp = NSApp.isActive ? nil : NSWorkspace.shared.frontmostApplication
@@ -137,9 +137,9 @@ final class WheelController {
 }
 
 private final class WheelDropView: NSView {
-    var onDrop: (([URL], OutputFormat) -> Void)?
+    var onDrop: (([URL], FileAction) -> Void)?
     /// A format chosen by click or keyboard, or nil when cancelled.
-    var onPick: ((OutputFormat?) -> Void)?
+    var onPick: ((FileAction?) -> Void)?
     private let model: WheelModel
 
     init(model: WheelModel) {
@@ -217,7 +217,7 @@ private struct WheelView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let ringRadius = wheelGeometry.outerRadius + 7
-    private var chosen: OutputFormat? { model.highlighted.map { model.options[$0] } }
+    private var chosen: FileAction? { model.highlighted.map { model.options[$0] } }
 
     var body: some View {
         ZStack {
@@ -237,7 +237,7 @@ private struct WheelView: View {
         .animation(.spring(response: 0.25, dampingFraction: 1), value: model.highlighted)
     }
 
-    private func slice(_ index: Int, _ format: OutputFormat) -> some View {
+    private func slice(_ index: Int, _ format: FileAction) -> some View {
         let isHighlighted = model.highlighted == index
         let shape = SliceShape(index: index, count: model.options.count)
         let middle = wheelGeometry.center(of: index, count: model.options.count)
@@ -278,7 +278,7 @@ private struct WheelView: View {
 
     /// Readable on any desktop, so it sits on its own small surface.
     private var caption: some View {
-        Text(chosen.map { "Convert to \($0.displayName)" } ?? "Choose a format")
+        Text(chosen?.caption ?? "Choose a format")
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(.secondary)
             .contentTransition(.opacity)

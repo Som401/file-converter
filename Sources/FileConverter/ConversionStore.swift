@@ -25,8 +25,12 @@ struct ConversionItem: Identifiable {
 final class ConversionStore: ObservableObject {
     @Published private(set) var items: [ConversionItem] = []
     @Published private(set) var isConverting = false
-    @Published var format: OutputFormat = .jpg {
-        didSet { if format != oldValue { resetResults() } }
+    @Published var action: FileAction = .convert(.jpg) {
+        didSet { if action != oldValue { resetResults() } }
+    }
+    /// Which pages to split off, such as "1-3, 5"; every page when empty.
+    @Published var pages = "" {
+        didSet { if pages != oldValue { resetResults() } }
     }
     @Published var notice: String?
 
@@ -34,9 +38,10 @@ final class ConversionStore: ObservableObject {
     private var task: Task<Void, Never>?
     private var control: ConversionControl?
 
-    var options: [OutputFormat] { OutputFormat.options(for: items.map(\.url)) }
+    var options: [FileAction] { FileAction.options(for: items.map(\.url)) }
+    var missingTool: ExternalTool? { action.missingTool(for: items.map(\.url)) }
     var canConvert: Bool {
-        !isConverting && format.isAvailable && options.contains(format) && items.contains { $0.output == nil }
+        !isConverting && missingTool == nil && options.contains(action) && items.contains { $0.output == nil }
     }
     var hasFailures: Bool {
         items.contains { if case .failed = $0.state { return true } else { return false } }
@@ -51,14 +56,21 @@ final class ConversionStore: ObservableObject {
         items += readable.map { ConversionItem(url: $0) }
         let skipped = new.count - readable.count
         notice = skipped == 0 ? nil
-            : "\(skipped) \(skipped == 1 ? "file was" : "files were") skipped. This version converts images, video and audio."
-        if !options.contains(format), let first = options.first { format = first }
+            : "\(skipped) \(skipped == 1 ? "file was" : "files were") skipped. That type is not supported yet."
+        if !options.contains(action), let first = options.first { action = first }
     }
 
     func remove(_ id: ConversionItem.ID) {
         guard !isConverting else { return }
         items.removeAll { $0.id == id }
-        if !options.contains(format), let first = options.first { format = first }
+        if !options.contains(action), let first = options.first { action = first }
+    }
+
+    /// Moves a file up or down, which sets the order for merging.
+    func move(_ id: ConversionItem.ID, by offset: Int) {
+        guard !isConverting, let from = items.firstIndex(where: { $0.id == id }),
+              items.indices.contains(from + offset) else { return }
+        items.swapAt(from, from + offset)
     }
 
     func clear() {
@@ -68,30 +80,56 @@ final class ConversionStore: ObservableObject {
     }
 
     func convert(quality: Double) {
-        guard !isConverting, options.contains(format) else { return }
+        guard !isConverting, options.contains(action) else { return }
         isConverting = true
         notice = nil
-        let format = format
+        let action = action
+        let pages = pages
         task = Task {
-            for item in items where item.output == nil {
-                if Task.isCancelled { break }
-                setState(.converting(nil), for: item.id)
-                let control = ConversionControl { [weak self] progress in
-                    Task { @MainActor in self?.setProgress(progress, for: item.id) }
-                }
-                self.control = control
-                let result = await Task.detached(priority: .userInitiated) {
-                    Result { try Converter.convert(item.url, to: format, quality: quality, control: control) }
-                }.value
-                self.control = nil
-                switch result {
-                case .success(let url): setState(.done(url), for: item.id)
-                case .failure(ConversionError.cancelled): setState(.ready, for: item.id)
-                case .failure(let error): setState(.failed(error.localizedDescription), for: item.id)
+            if action == .merge {
+                await merge()
+            } else {
+                for item in items where item.output == nil {
+                    if Task.isCancelled { break }
+                    await run(on: item) { control in
+                        switch action {
+                        case .convert(let format):
+                            return try Converter.convert(item.url, to: format, quality: quality, control: control)
+                        case .split, .merge:
+                            return try Converter.split(item.url, pages: pages, control: control)
+                        }
+                    }
                 }
             }
             isConverting = false
             onFinish?()
+        }
+    }
+
+    /// All files become one, so the list then shows only the result.
+    private func merge() async {
+        guard let first = items.first else { return }
+        let files = items.map(\.url)
+        await run(on: first) { try Converter.merge(files, control: $0) }
+        if let merged = items.first, merged.output != nil {
+            withAnimation(.easeOut(duration: 0.25)) { items = [merged] }
+        }
+    }
+
+    private func run(
+        on item: ConversionItem, work: @escaping @Sendable (ConversionControl) throws -> URL
+    ) async {
+        setState(.converting(nil), for: item.id)
+        let control = ConversionControl { [weak self] progress in
+            Task { @MainActor in self?.setProgress(progress, for: item.id) }
+        }
+        self.control = control
+        let result = await Task.detached(priority: .userInitiated) { Result { try work(control) } }.value
+        self.control = nil
+        switch result {
+        case .success(let url): setState(.done(url), for: item.id)
+        case .failure(ConversionError.cancelled): setState(.ready, for: item.id)
+        case .failure(let error): setState(.failed(error.localizedDescription), for: item.id)
         }
     }
 

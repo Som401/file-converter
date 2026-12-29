@@ -9,6 +9,11 @@ into JPG, PNG, WebP, HEIC, TIFF, AVIF, BMP or PDF.
 
 **Audio:** MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA and more into MP3, M4A, WAV, FLAC, OGG, Opus or AIFF.
 
+**PDF:** merge several, split into pages or ranges such as `1-3, 5`, or convert to JPG, PNG or text.
+
+**Office:** Word, Excel, PowerPoint and OpenDocument files to PDF and between formats. This needs LibreOffice:
+`brew install --cask libreoffice`.
+
 Converted copies are saved next to the original,
 which is never changed. Animated GIFs convert their first frame.
 

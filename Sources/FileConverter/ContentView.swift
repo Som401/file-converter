@@ -54,7 +54,7 @@ struct ContentView: View {
             Text("Drop files to convert")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .tracking(-0.4)
-            Text("Images, video and audio. Your files stay on this Mac.")
+            Text("Images, video, audio, PDF and Office. Your files stay on this Mac.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button("Add Files…  ⌘O") { showsImporter = true }
@@ -76,7 +76,12 @@ struct ContentView: View {
         ScrollView {
             LazyVStack(spacing: 8) {
                 ForEach(store.items) { item in
-                    ItemRow(item: item, isLocked: store.isConverting) {
+                    ItemRow(
+                        item: item, isLocked: store.isConverting,
+                        move: store.action == .merge && store.items.count > 1 ? { offset in
+                            withAnimation(.spring(response: 0.3, dampingFraction: 1)) { store.move(item.id, by: offset) }
+                        } : nil
+                    ) {
                         withAnimation(.easeOut(duration: 0.25)) { store.remove(item.id) }
                     }
                     .padding(.horizontal, 12)
@@ -109,13 +114,18 @@ struct ContentView: View {
             }
             if !store.items.isEmpty {
                 HStack(spacing: 8) {
-                    ForEach(Array(store.options.enumerated()), id: \.element) { index, format in
-                        FormatButton(format: format, isSelected: store.format == format) { store.format = format }
+                    ForEach(Array(store.options.enumerated()), id: \.element) { index, action in
+                        FormatButton(choice: action, isSelected: store.action == action) { store.action = action }
                             .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                             .help("⌘\(index + 1)")
                     }
                 }
                 .disabled(store.isConverting)
+                if store.action == .split {
+                    TextField("Pages, such as 1-3, 5. Leave empty for one PDF per page.", text: $store.pages)
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(store.isConverting)
+                }
                 HStack(spacing: 8) {
                     Text(store.items.count == 1 ? "1 file" : "\(store.items.count) files")
                         .foregroundStyle(.secondary)
@@ -133,7 +143,7 @@ struct ContentView: View {
                             .controlSize(.large)
                             .buttonBorderShape(.capsule)
                     } else {
-                        Button("Convert to \(store.format.displayName)  ⏎") { store.convert(quality: quality) }
+                        Button("\(store.action.caption)  ⏎") { store.convert(quality: quality) }
                             .keyboardShortcut(.defaultAction)
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
@@ -150,14 +160,16 @@ struct ContentView: View {
     }
 
     private var missingToolMessage: String? {
-        guard !store.items.isEmpty, !store.format.isAvailable else { return nil }
-        return "\(store.format.displayName) needs one extra tool. In Terminal, run: \(store.format.tool?.installCommand ?? "")"
+        guard !store.items.isEmpty, let tool = store.missingTool else { return nil }
+        return "This needs \(tool.name). In Terminal, run: \(tool.installCommand)"
     }
 }
 
 struct ItemRow: View {
     let item: ConversionItem
     let isLocked: Bool
+    /// Set while merging, when the order of the files matters.
+    var move: ((Int) -> Void)?
     let remove: () -> Void
     @State private var isHovered = false
 
@@ -190,6 +202,10 @@ struct ItemRow: View {
 
     /// Such as "PNG · 2.4 MB".
     private func description(of url: URL) -> String {
+        if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+            let count = (try? FileManager.default.contentsOfDirectory(atPath: url.path))?.count ?? 0
+            return count == 1 ? "Folder · 1 file" : "Folder · \(count) files"
+        }
         let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         return "\(url.pathExtension.uppercased()) · \(Int64(bytes).formatted(.byteCount(style: .file)))"
     }
@@ -201,12 +217,14 @@ struct ItemRow: View {
             } else {
                 ProgressView().controlSize(.small)
             }
-        } else if isHovered && !isLocked {
-            Button(action: remove) { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Remove from list")
-                .accessibilityLabel("Remove from list")
+        } else if !isLocked, move != nil || isHovered {
+            HStack(spacing: 10) {
+                if let move {
+                    RowButton(symbol: "chevron.up", label: "Move up") { move(-1) }
+                    RowButton(symbol: "chevron.down", label: "Move down") { move(1) }
+                }
+                RowButton(symbol: "xmark.circle.fill", label: "Remove from list", action: remove)
+            }
         } else if case .done = item.state {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 .accessibilityLabel("Converted")
@@ -214,6 +232,20 @@ struct ItemRow: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 .accessibilityLabel("Failed")
         }
+    }
+}
+
+private struct RowButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 20, height: 20).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help(label)
+            .accessibilityLabel(label)
     }
 }
 
@@ -251,7 +283,7 @@ private struct PressStyle: ButtonStyle {
 }
 
 private struct FormatButton: View {
-    let format: OutputFormat
+    let choice: FileAction
     let isSelected: Bool
     let action: () -> Void
     @State private var isHovered = false
@@ -259,11 +291,11 @@ private struct FormatButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: format.symbol)
+                Image(systemName: choice.symbol)
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(isSelected ? Color.white : Color.secondary)
                     .frame(height: 22)
-                Text(format.displayName)
+                Text(choice.displayName)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(isSelected ? Color.white : Color.primary)
             }

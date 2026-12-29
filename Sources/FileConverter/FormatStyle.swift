@@ -2,6 +2,16 @@ import AppKit
 import ConverterCore
 import SwiftUI
 
+extension FileAction {
+    var symbol: String {
+        switch self {
+        case .convert(let format): return format.symbol
+        case .merge: return "arrow.triangle.merge"
+        case .split: return "scissors"
+        }
+    }
+}
+
 extension OutputFormat {
     var symbol: String {
         switch self {
@@ -21,6 +31,11 @@ extension OutputFormat {
         case .wav, .aiff: return "waveform"
         case .flac: return "hifispeaker"
         case .ogg, .opus: return "headphones"
+        case .docx, .odt, .rtf: return "doc.text"
+        case .txt: return "text.alignleft"
+        case .html: return "chevron.left.forwardslash.chevron.right"
+        case .pptx, .odp: return "rectangle.on.rectangle"
+        case .xlsx, .ods, .csv: return "tablecells"
         }
     }
 }

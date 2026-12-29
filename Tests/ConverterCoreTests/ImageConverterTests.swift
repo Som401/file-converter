@@ -111,14 +111,14 @@ final class ImageConverterTests: XCTestCase {
         let fake = folder.appendingPathComponent("fake.png")
         try Data("not an image".utf8).write(to: fake)
         XCTAssertThrowsError(try Converter.convert(fake, to: .jpg))
-        XCTAssertFalse(ImageConverter.canRead(URL(fileURLWithPath: "/tmp/notes.txt")))
+        XCTAssertFalse(ImageConverter.canRead(URL(fileURLWithPath: "/tmp/notes.xyz")))
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("fake.jpg").path))
     }
 
     func testOptionsLeaveOutTheFormatTheFileAlreadyHas() {
         let jpg = URL(fileURLWithPath: "/tmp/a.jpeg"), png = URL(fileURLWithPath: "/tmp/b.png")
-        XCTAssertFalse(OutputFormat.options(for: [jpg]).contains(.jpg))
-        XCTAssertTrue(OutputFormat.options(for: [jpg, png]).contains(.jpg))
-        XCTAssertTrue(OutputFormat.options(for: [URL(fileURLWithPath: "/tmp/c.txt")]).isEmpty)
+        XCTAssertFalse(FileAction.options(for: [jpg]).contains(.convert(.jpg)))
+        XCTAssertTrue(FileAction.options(for: [jpg, png]).contains(.convert(.jpg)))
+        XCTAssertTrue(FileAction.options(for: [URL(fileURLWithPath: "/tmp/c.xyz")]).isEmpty)
     }
 }

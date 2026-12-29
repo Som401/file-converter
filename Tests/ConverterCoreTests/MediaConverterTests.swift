@@ -92,10 +92,15 @@ final class MediaConverterTests: XCTestCase {
     }
 
     func testOptionsForMixedFiles() {
-        func url(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/\(name)") }
-        XCTAssertEqual(OutputFormat.options(for: [url("a.mp4")]), [.mov, .webm, .mkv, .gif, .mp3])
-        XCTAssertEqual(OutputFormat.options(for: [url("a.MP3")]), [.m4a, .wav, .flac, .ogg, .opus, .aiff])
-        XCTAssertEqual(OutputFormat.options(for: [url("a.mp4"), url("b.wav")]), [.mp3])
-        XCTAssertEqual(OutputFormat.options(for: [url("a.mp4"), url("b.jpg")]), [])
+        func options(_ names: String...) -> [OutputFormat] {
+            FileAction.options(for: names.map { URL(fileURLWithPath: "/tmp/\($0)") }).map {
+                guard case .convert(let format) = $0 else { fatalError("\($0)") }
+                return format
+            }
+        }
+        XCTAssertEqual(options("a.mp4"), [.mov, .webm, .mkv, .gif, .mp3])
+        XCTAssertEqual(options("a.MP3"), [.m4a, .wav, .flac, .ogg, .opus, .aiff])
+        XCTAssertEqual(options("a.mp4", "b.wav"), [.mp3])
+        XCTAssertEqual(options("a.mp4", "b.jpg"), [])
     }
 }

@@ -18,10 +18,11 @@ final class ResultsController: ObservableObject {
     private var panel: NSPanel?
     private var closeTask: Task<Void, Never>?
 
-    func convert(_ files: [URL], to format: OutputFormat) {
+    func perform(_ action: FileAction, on files: [URL]) {
         let store = ConversionStore()
-        store.add(files)
-        store.format = format
+        // Files from the wheel arrive in no particular order; merge them by name, as Finder lists them.
+        store.add(files.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
+        store.action = action
         store.onFinish = { [weak self] in self?.scheduleClose() }
         closeTask?.cancel()
         jobs.append(Job(store: store))

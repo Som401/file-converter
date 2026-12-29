@@ -31,7 +31,7 @@ public enum ImageConverter {
                 "-quiet", "-metadata", "all", "-q", String(Int((quality * 100).rounded())),
                 intermediate.path, "-o", output.path,
             ])
-        case .avif where format.tool != nil:
+        case .avif where !canWrite(format.type):
             let intermediate = workFolder.appendingPathComponent("input.png")
             try writeImage(source, type: .png, quality: nil, to: intermediate)
             try ExternalTool.avifenc.run([

@@ -10,7 +10,33 @@ enum FinderPointer {
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
-    static func fileUnderPointer() -> URL? {
+    /// The file under the pointer, or every selected file when it is one of them.
+    static func filesUnderPointer() -> [URL] {
+        guard let (url, element) = fileUnderPointer() else { return [] }
+        var current = element
+        for _ in 0..<6 {
+            for name in [kAXSelectedChildrenAttribute, kAXSelectedRowsAttribute] {
+                let selected = (attribute(name, of: current) as? [AXUIElement] ?? []).compactMap(firstURL)
+                if selected.contains(url) { return selected }
+            }
+            guard let parent = attribute(kAXParentAttribute, of: current),
+                  CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+            current = parent as! AXUIElement
+        }
+        return [url]
+    }
+
+    /// The file of an icon or a list row, whose name sits a few levels down.
+    private static func firstURL(in element: AXUIElement) -> URL? {
+        if let url = fileURL(of: element) { return url }
+        let inside = attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
+        return inside.lazy.compactMap { child in
+            fileURL(of: child) ?? (attribute(kAXChildrenAttribute, of: child) as? [AXUIElement] ?? [])
+                .lazy.compactMap(fileURL).first
+        }.first
+    }
+
+    private static func fileUnderPointer() -> (URL, AXUIElement)? {
         guard let finder = NSRunningApplication
             .runningApplications(withBundleIdentifier: "com.apple.finder").first,
               let mainScreen = NSScreen.screens.first else { return nil }
@@ -26,7 +52,7 @@ enum FinderPointer {
         // The pointer may be on an icon, its name or a cell in its row.
         for _ in 0..<5 {
             if let url = fileURL(of: element) ?? children(of: element).lazy.compactMap(fileURL).first {
-                return url
+                return (url, element)
             }
             let role = attribute(kAXRoleAttribute, of: element) as? String
             guard role != kAXRowRole, let parent = attribute(kAXParentAttribute, of: element),
