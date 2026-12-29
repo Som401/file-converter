@@ -27,3 +27,11 @@ jobs:
         with:
           name: screenshots
           path: dist/screenshots
+      - name: Print screenshots
+        if: always()
+        run: |
+          for f in dist/screenshots/*.png; do
+            n=$(basename "$f" .png)
+            sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out "/tmp/$n.jpg" >/dev/null
+            echo "SHOT-BEGIN $n"; base64 -i "/tmp/$n.jpg" | fold -w 2000; echo "SHOT-END"
+          done
