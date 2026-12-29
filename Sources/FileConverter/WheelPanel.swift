@@ -27,6 +27,7 @@ final class WheelController {
     private let model = WheelModel()
     private let panel: WheelWindow
     private var files: [URL] = []
+    private var previousApp: NSRunningApplication?
     private let side = wheelGeometry.outerRadius * 2 + 40
 
     init() {
@@ -42,12 +43,14 @@ final class WheelController {
         let view = WheelDropView(model: model)
         view.onDrop = { [weak self] files, format in
             self?.close()
+            self?.returnToPreviousApp()
             self?.onDrop?(files, format)
         }
         view.onPick = { [weak self] format in
             guard let self else { return }
             let files = self.files
             self.close()
+            self.returnToPreviousApp()
             if let format { self.onDrop?(files, format) }
         }
         panel.contentView = view
@@ -65,6 +68,7 @@ final class WheelController {
         let options = OutputFormat.options(for: files).filter(\.isAvailable)
         guard !options.isEmpty else { return false }
         self.files = files
+        previousApp = NSApp.isActive ? nil : NSWorkspace.shared.frontmostApplication
         model.title = files.count == 1 ? files[0].pathExtension.uppercased() : "\(files.count) files"
         model.options = options
         model.highlighted = nil
@@ -88,6 +92,23 @@ final class WheelController {
     func close() {
         model.isShown = false
         panel.orderOut(nil)
+    }
+
+    /// Accepting a drop can bring this app forward. Checks for a moment and hands
+    /// control back, so that Finder stays in front.
+    private func returnToPreviousApp() {
+        guard let previousApp else { return }
+        self.previousApp = nil
+        Task {
+            for _ in 0..<10 {
+                if NSApp.isActive {
+                    NSApp.yieldActivation(to: previousApp)
+                    previousApp.activate()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 
     /// Closes after a short wait, so that a drop on the wheel is delivered first.

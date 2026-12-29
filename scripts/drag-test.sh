@@ -29,16 +29,31 @@ screencapture -x "$SHOTS/finder.png"
 # Where the icon appears with the window bounds above.
 X="${DRAG_X:-376}" Y="${DRAG_Y:-423}"
 failed=0
+stays_in_finder() {
+    front="$(lsappinfo info -only name "$(lsappinfo front)")"
+    case "$front" in
+        *Finder*) echo "TEST: $1 kept Finder in front" ;;
+        *) echo "TEST: $1 FAILED to keep Finder in front: $front"; failed=1 ;;
+    esac
+}
 dist/drag-test "$X" "$Y" "$SHOTS" drag
 if [ -s "$WORK/sample.jpg" ]; then echo "TEST: Shift-drag passed"; else echo "TEST: Shift-drag FAILED"; failed=1; fi
+stays_in_finder Shift-drag
 
 rm -f "$WORK/sample.jpg"
 osascript -e 'tell application "Finder" to activate'
 sleep 7
 dist/drag-test "$X" "$Y" "$SHOTS" shortcut
 if [ -s "$WORK/sample.jpg" ]; then echo "TEST: shortcut passed"; else echo "TEST: shortcut FAILED"; failed=1; fi
+stays_in_finder shortcut
 
 open -a "$PWD/dist/File Converter.app" "$WORK/sample.png"
 sleep 2
 screencapture -x "$SHOTS/list.png"
+osascript -e 'quit app id "io.github.som401.fileconverter"'
+defaults write -g AppleInterfaceStyle Dark
+sleep 1
+open -a "$PWD/dist/File Converter.app" "$WORK/sample.png"
+sleep 3
+screencapture -x "$SHOTS/dark.png"
 exit $failed
