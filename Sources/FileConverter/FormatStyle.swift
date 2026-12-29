@@ -19,7 +19,7 @@ extension OutputFormat {
 
 extension Color {
     /// The app's one highlight color, also used in its logo.
-    static let brand = Color(red: 0.94, green: 0.38, blue: 0.16)
+    static let brand = Color(red: 0.87, green: 0.18, blue: 0.11)
 
     // The wheel, with light and dark chosen separately.
     static let wheelRing = dynamic(light: 0xE5E7E9, dark: 0x242629)
