@@ -14,7 +14,7 @@ WALLPAPER="$(find /System/Library/Desktop\ Pictures -maxdepth 1 -name '*.heic' |
 osascript -e "tell application \"System Events\" to set picture of every desktop to \"$WALLPAPER\"" || true
 
 swiftc scripts/drag-test.swift -o dist/drag-test
-open "dist/File Converter.app"
+open "dist/Sanguine.app"
 sleep 4
 screencapture -x "$SHOTS/window.png"
 
@@ -51,15 +51,15 @@ dist/drag-test "$X" "$Y" "$SHOTS" shortcut
 if [ -s "$WORK/sample.jpg" ]; then echo "TEST: shortcut passed"; else echo "TEST: shortcut FAILED"; failed=1; fi
 stays_in_finder shortcut
 
-open -a "$PWD/dist/File Converter.app" "$WORK/sample.png"
+open -a "$PWD/dist/Sanguine.app" "$WORK/sample.png"
 sleep 2
 screencapture -x "$SHOTS/list.png"
 osascript -e 'quit app id "io.github.som401.fileconverter"'
 sleep 1
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
-open "dist/File Converter.app"
+open "dist/Sanguine.app"
 sleep 3
-open -a "$PWD/dist/File Converter.app" "$WORK/sample.png"
+open -a "$PWD/dist/Sanguine.app" "$WORK/sample.png"
 sleep 2
 screencapture -x "$SHOTS/dark.png"
 osascript -e 'tell application "Finder" to activate'
@@ -68,7 +68,7 @@ dist/drag-test "$X" "$Y" "$SHOTS" shortcut dark-
 /opt/homebrew/bin/ffmpeg -v error -f lavfi -i testsrc=s=640x360:d=2 -pix_fmt yuv420p "$WORK/clip.mp4"
 osascript -e 'quit app id "io.github.som401.fileconverter"'
 sleep 1
-open -a "$PWD/dist/File Converter.app" "$WORK/clip.mp4"
+open -a "$PWD/dist/Sanguine.app" "$WORK/clip.mp4"
 sleep 3
 screencapture -x "$SHOTS/video.png"
 osascript -e 'quit app id "io.github.som401.fileconverter"'
@@ -77,7 +77,7 @@ sleep 1
 # Two selected PDFs, with the pointer on one: the top slice merges both.
 for name in one two; do sips -s format pdf "$WORK/sample.png" --out "$WORK/$name.pdf" >/dev/null; done
 rm -f "$WORK"/sample.* "$WORK/clip.mp4"
-open "dist/File Converter.app"
+open "dist/Sanguine.app"
 sleep 3
 osascript <<OSA
 tell application "Finder"
@@ -96,17 +96,17 @@ EOF
 if [ "$(swift /tmp/pages.swift "$WORK/one merged.pdf")" = 2 ]; then echo "TEST: merge passed"; else echo "TEST: merge FAILED: $(ls "$WORK")"; failed=1; fi
 
 # With the window closed, opening files has to bring it back.
-open "dist/File Converter.app"
+open "dist/Sanguine.app"
 sleep 1
 osascript -e 'tell application "System Events" to keystroke "w" using command down'
 sleep 7
 screencapture -x "$SHOTS/closed.png"
-open -a "$PWD/dist/File Converter.app" "$WORK/one.pdf" "$WORK/two.pdf"
+open -a "$PWD/dist/Sanguine.app" "$WORK/one.pdf" "$WORK/two.pdf"
 sleep 3
 screencapture -x "$SHOTS/merge.png"
 osascript -e 'quit app id "io.github.som401.fileconverter"'
 sleep 1
-open -a "$PWD/dist/File Converter.app" "$WORK/one merged.pdf"
+open -a "$PWD/dist/Sanguine.app" "$WORK/one merged.pdf"
 sleep 3
 dist/drag-test 741 597 "$SHOTS" click
 sleep 1
@@ -118,7 +118,7 @@ osascript -e 'quit app id "io.github.som401.fileconverter"'
 sleep 1
 printf 'A letter\n' > "$WORK/letter.rtf.txt"
 textutil -convert docx "$WORK/letter.rtf.txt" -output "$WORK/letter.docx"
-open -a "$PWD/dist/File Converter.app" "$WORK/letter.docx"
+open -a "$PWD/dist/Sanguine.app" "$WORK/letter.docx"
 sleep 3
 osascript -e 'tell application "System Events" to key code 36'
 for _ in $(seq 40); do [ -s "$WORK/letter.pdf" ] && break; sleep 1; done

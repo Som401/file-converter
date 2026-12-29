@@ -48,6 +48,8 @@ final class WheelController {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
+        // Otherwise showing this while the app is hidden brings back the main window too.
+        panel.canHide = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         let view = WheelDropView(model: model)
         view.onDrop = { [weak self] files, format in

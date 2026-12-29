@@ -1,4 +1,4 @@
-# File Converter
+# Sanguine
 
 A native Mac app that converts files on your Mac, without uploading them.
 
@@ -19,12 +19,12 @@ which is never changed. Animated GIFs convert their first frame.
 
 ## Use it from Finder
 
-Drag files in Finder and hold **Shift**. A wheel of formats appears at the pointer: drop the
-files on one. This works while File Converter is running, and it stays in the menu bar when you
+Drag files in Finder or on the desktop and hold **Shift**. A wheel of formats appears at the pointer: drop the
+files on one. This works while Sanguine is running, and it stays in the menu bar when you
 close its window. You can turn the wheel off in Settings.
 
-Without dragging: point at a file in Finder, press **⌃⌥C** (Control, Option, C) and click a
-format. The first time, macOS asks you to allow File Converter under System Settings, Privacy &
+Without dragging: point at a file in Finder or on the desktop, press **⌃⌥C** (Control, Option, C) and click a
+format. The first time, macOS asks you to allow Sanguine under System Settings, Privacy &
 Security, Accessibility, which lets it see which file is under the pointer. macOS asks again
 after each update.
 

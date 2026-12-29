@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds dist/File Converter.app
+# Builds dist/Sanguine.app
 set -euo pipefail
 cd "$(dirname "$0")"
 
 swift build -c release --product FileConverter
-APP="dist/File Converter.app"
+APP="dist/Sanguine.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/FileConverter" "$APP/Contents/MacOS/"

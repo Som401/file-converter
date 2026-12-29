@@ -2,17 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>File Converter</string>
-    <key>CFBundleDisplayName</key><string>File Converter</string>
+    <key>CFBundleName</key><string>Sanguine</string>
+    <key>CFBundleDisplayName</key><string>Sanguine</string>
     <key>CFBundleIdentifier</key><string>io.github.som401.fileconverter</string>
     <key>CFBundleExecutable</key><string>FileConverter</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.5.0</string>
-    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleShortVersionString</key><string>0.6.0</string>
+    <key>CFBundleVersion</key><string>7</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Sanguine converts files on your desktop and saves the new ones next to them.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Sanguine converts files in your Documents folder and saves the new ones next to them.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Sanguine converts files in your Downloads folder and saves the new ones next to them.</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>CFBundleDocumentTypes</key>
     <array>

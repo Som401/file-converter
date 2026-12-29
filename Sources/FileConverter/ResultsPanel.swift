@@ -11,6 +11,8 @@ final class ResultsController: ObservableObject {
     }
 
     @Published private(set) var jobs: [Job] = []
+    /// Why the wheel did not open.
+    @Published private(set) var message: String?
     var isHovered = false {
         didSet { if !isHovered { scheduleClose() } }
     }
@@ -25,12 +27,20 @@ final class ResultsController: ObservableObject {
         store.action = action
         store.onFinish = { [weak self] in self?.scheduleClose() }
         closeTask?.cancel()
+        message = nil
         jobs.append(Job(store: store))
         show()
         store.convert(quality: UserDefaults.standard.object(forKey: "quality") as? Double ?? 0.85)
     }
 
+    func show(message: String) {
+        self.message = message
+        show()
+        scheduleClose()
+    }
+
     func close() {
+        message = nil
         closeTask?.cancel()
         jobs.forEach { $0.store.cancel() }
         jobs = []
@@ -66,6 +76,8 @@ final class ResultsController: ObservableObject {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
+        // Otherwise showing this while the app is hidden brings back the main window too.
+        panel.canHide = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(rootView: ResultsView(controller: self))
         return panel
@@ -78,7 +90,7 @@ private struct ResultsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("File Converter").font(.caption).foregroundStyle(.secondary)
+                Text("Sanguine").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button { controller.close() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.plain)
@@ -100,6 +112,13 @@ private struct ResultsView: View {
 
     private var rows: some View {
         VStack(spacing: 4) {
+            if let message = controller.message {
+                Text(message)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+            }
             ForEach(controller.jobs) { JobRows(store: $0.store) }
         }
     }

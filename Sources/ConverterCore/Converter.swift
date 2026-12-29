@@ -13,6 +13,7 @@ public enum Converter {
         control: ConversionControl = ConversionControl()
     ) throws -> URL {
         guard let kind = FileKind(input), kind.formats.contains(format) else { throw ConversionError.unreadable }
+        try checkAccess(input)
         let name = input.deletingPathExtension().lastPathComponent
         let folder = folder ?? input.deletingLastPathComponent()
 
@@ -56,6 +57,7 @@ public enum Converter {
     /// Joins PDFs in the given order into one, saved next to the first.
     public static func merge(_ inputs: [URL], control: ConversionControl = ConversionControl()) throws -> URL {
         guard let first = inputs.first else { throw ConversionError.unreadable }
+        try inputs.forEach(checkAccess)
         let name = first.deletingPathExtension().lastPathComponent + " merged"
         return try produce(name, "pdf", in: first.deletingLastPathComponent(), control) {
             try PDFTools.merge(inputs, output: $0, control: control)
@@ -67,12 +69,22 @@ public enum Converter {
     public static func split(
         _ input: URL, pages: String = "", control: ConversionControl = ConversionControl()
     ) throws -> URL {
+        try checkAccess(input)
         let ranges = try PageRanges.parse(pages, pageCount: PDFTools.open(input).pageCount)
         let name = input.deletingPathExtension().lastPathComponent
         return try produce("\(name) split", nil, in: input.deletingLastPathComponent(), control) { output in
             try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
             try PDFTools.split(input, ranges: ranges, name: name, folder: output, control: control)
         }
+    }
+
+    /// Tells a file that macOS protects apart from a damaged one.
+    private static func checkAccess(_ input: URL) throws {
+        do {
+            try FileHandle(forReadingFrom: input).close()
+        } catch CocoaError.fileReadNoPermission {
+            throw ConversionError.noAccess
+        } catch {}
     }
 
     /// Runs the work in a temporary folder, so that a failed or cancelled

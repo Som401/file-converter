@@ -62,8 +62,8 @@ struct ContentView: View {
                 .buttonBorderShape(.capsule)
                 .padding(.vertical, 6)
             VStack(alignment: .leading, spacing: 8) {
-                TipRow(keys: "⇧", text: "Hold while dragging a file in Finder")
-                TipRow(keys: HotKey.label, text: "Press while pointing at a file in Finder")
+                TipRow(keys: "⇧", text: "Hold while dragging a file")
+                TipRow(keys: HotKey.label, text: "Press while pointing at a file")
             }
             .padding(14)
             .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))

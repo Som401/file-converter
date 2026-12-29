@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds File Converter on this Mac and puts it in the Applications folder.
+# Builds Sanguine on this Mac and puts it in the Applications folder.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 14 ]; then
-    echo "File Converter needs macOS 14 or later. This Mac has $(sw_vers -productVersion)."
+    echo "Sanguine needs macOS 14 or later. This Mac has $(sw_vers -productVersion)."
     exit 1
 fi
 if ! xcode-select -p >/dev/null 2>&1; then
@@ -22,7 +22,13 @@ tccutil reset Accessibility io.github.som401.fileconverter >/dev/null 2>&1 || tr
 
 TARGET="/Applications"
 [ -w "$TARGET" ] || { TARGET="$HOME/Applications"; mkdir -p "$TARGET"; }
-APP="$TARGET/File Converter.app"
+APP="$TARGET/Sanguine.app"
+# Before version 0.6 the app was called File Converter. It is the same app, so it is replaced.
+OLD="$TARGET/File Converter.app"
+if [ "$(defaults read "$OLD/Contents/Info" CFBundleIdentifier 2>/dev/null)" = io.github.som401.fileconverter ]; then
+    rm -rf "$APP"
+    mv "$OLD" "$APP"
+fi
 
 # Keep an icon that was pasted on the app in Finder's Get Info window. Finder
 # stores it in a hidden file inside the app, plus a flag on the app itself.
@@ -35,7 +41,7 @@ if [ -e "$APP/$ICON" ]; then
 fi
 
 rm -rf "$APP"
-cp -R "dist/File Converter.app" "$TARGET/"
+cp -R "dist/Sanguine.app" "$TARGET/"
 
 if [ -e "$SAVED/$ICON" ] && [ -s "$SAVED/flag" ]; then
     cp -p "$SAVED/$ICON" "$APP/$ICON"
@@ -43,7 +49,7 @@ if [ -e "$SAVED/$ICON" ] && [ -s "$SAVED/flag" ]; then
     echo "Kept your custom icon."
 fi
 echo "Installed in $TARGET. Opening it now."
-open "$TARGET/File Converter.app"
+open "$TARGET/Sanguine.app"
 
 missing=""
 [ -x /opt/homebrew/bin/cwebp ] || [ -x /usr/local/bin/cwebp ] || missing="$missing webp"

@@ -7,7 +7,7 @@ struct FileConverterApp: App {
     @State private var showsImporter = false
 
     var body: some Scene {
-        Window("File Converter", id: "main") {
+        Window("Sanguine", id: "main") {
             ContentView(store: appDelegate.store, showsImporter: $showsImporter, showsShortcuts: $showsShortcuts)
                 .modifier(WindowOpener(appDelegate: appDelegate))
         }
@@ -26,7 +26,7 @@ struct FileConverterApp: App {
 
         Settings { SettingsView() }
 
-        MenuBarExtra("File Converter", systemImage: "arrow.triangle.2.circlepath") { MenuBarMenu() }
+        MenuBarExtra("Sanguine", systemImage: "arrow.triangle.2.circlepath") { MenuBarMenu() }
     }
 }
 
@@ -35,13 +35,13 @@ private struct MenuBarMenu: View {
     @AppStorage("wheelEnabled") private var wheelEnabled = true
 
     var body: some View {
-        Button("Open File Converter") {
+        Button("Open Sanguine") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
         Toggle("Shift Wheel in Finder", isOn: $wheelEnabled)
         Divider()
-        Button("Quit File Converter") { NSApp.terminate(nil) }
+        Button("Quit Sanguine") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 }

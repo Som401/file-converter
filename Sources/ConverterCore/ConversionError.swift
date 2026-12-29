@@ -2,6 +2,7 @@ import Foundation
 
 public enum ConversionError: LocalizedError {
     case unreadable
+    case noAccess
     case noSound
     case noText
     case locked
@@ -13,6 +14,8 @@ public enum ConversionError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unreadable: return "This file could not be read. It may be damaged."
+        case .noAccess:
+            return "macOS does not allow reading this file. Allow Sanguine in System Settings, Privacy & Security, Files & Folders."
         case .noSound: return "This video has no sound to save."
         case .noText: return "This PDF has no text to save. It may be a scan."
         case .locked: return "This PDF is protected by a password."

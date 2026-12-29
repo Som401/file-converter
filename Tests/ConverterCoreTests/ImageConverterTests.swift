@@ -121,4 +121,14 @@ final class ImageConverterTests: XCTestCase {
         XCTAssertTrue(FileAction.options(for: [jpg, png]).contains(.convert(.jpg)))
         XCTAssertTrue(FileAction.options(for: [URL(fileURLWithPath: "/tmp/c.xyz")]).isEmpty)
     }
+
+    func testFileWithoutPermission() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).png")
+        try Data("x".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        XCTAssertThrowsError(try Converter.convert(file, to: .jpg)) {
+            guard case ConversionError.noAccess = $0 else { return XCTFail("\($0)") }
+        }
+    }
 }

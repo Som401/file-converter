@@ -38,9 +38,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func openWheelAtPointer() {
         guard FinderPointer.isAllowed() else { return }
         let files = FinderPointer.filesUnderPointer()
-        guard !files.isEmpty, openWheel(for: files, at: NSEvent.mouseLocation, forClicking: true) else {
-            NSSound.beep()
+        guard !files.isEmpty else {
+            results.show(message: "No file found under the pointer. Point at a file in Finder or on the desktop.")
             return
+        }
+        if !openWheel(for: files, at: NSEvent.mouseLocation, forClicking: true) {
+            results.show(message: files.count == 1
+                ? "\(files[0].lastPathComponent) cannot be converted yet."
+                : "These files have no format in common to convert to.")
         }
     }
 
