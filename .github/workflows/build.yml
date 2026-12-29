@@ -43,9 +43,12 @@ jobs:
           swift /tmp/set-icon.swift "$APP"
           before="$(xattr -px com.apple.FinderInfo "$APP")"
           ./install.sh
-          test "$before" = "$(xattr -px com.apple.FinderInfo "$APP")"
-          xattr -p com.apple.ResourceFork "$APP/"$'Icon\r' | head -c 1 | grep -q .
-          sleep 2; pgrep -f "$APP" && echo "TEST: update kept the custom icon and started"
+          [ "$before" = "$(xattr -px com.apple.FinderInfo "$APP")" ] || { echo "TEST: icon flag FAILED"; exit 1; }
+          size="$(xattr -px com.apple.ResourceFork "$APP/"$'Icon\r' | wc -c)"
+          [ "$size" -gt 1000 ] || { echo "TEST: custom icon FAILED, size $size"; exit 1; }
+          sleep 3
+          pgrep -x FileConverter || { echo "TEST: start after update FAILED"; exit 1; }
+          echo "TEST: update kept the custom icon and started"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
