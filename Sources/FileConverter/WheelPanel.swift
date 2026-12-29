@@ -7,7 +7,16 @@ let wheelGeometry = WheelGeometry(innerRadius: 56, outerRadius: 158)
 @MainActor
 final class WheelModel: ObservableObject {
     @Published var options: [OutputFormat] = []
-    @Published var highlighted: Int?
+    @Published var highlighted: Int? {
+        didSet {
+            // A light tap on the trackpad as the pointer moves onto a slice.
+            if let highlighted, highlighted != oldValue {
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            }
+        }
+    }
+    /// Where the pointer is inside the wheel's window, so that the wheel grows from it.
+    @Published var origin = UnitPoint.center
     @Published var isShown = false
     @Published var title = ""
     @Published var file: URL?
@@ -81,19 +90,27 @@ final class WheelController {
             origin.y = min(max(origin.y, screen.minY), screen.maxY - side)
         }
         panel.setFrameOrigin(origin)
+        model.origin = UnitPoint(x: (point.x - origin.x) / side, y: 1 - (point.y - origin.y) / side)
+        panel.ignoresMouseEvents = false
         panel.takesKeyboard = forClicking
         panel.orderFrontRegardless()
         if forClicking {
             panel.makeKey()
             panel.makeFirstResponder(panel.contentView)
         }
-        withAnimation(.spring(duration: 0.35, bounce: 0.3)) { model.isShown = true }
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { model.isShown = true }
         return true
     }
 
     func close() {
-        model.isShown = false
-        panel.orderOut(nil)
+        guard model.isShown else { return }
+        // Leave the way it came: back into the pointer.
+        panel.ignoresMouseEvents = true
+        withAnimation(.spring(response: 0.2, dampingFraction: 1)) { model.isShown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let self, !self.model.isShown else { return }
+            self.panel.orderOut(nil)
+        }
     }
 
     /// Accepting a drop can bring this app forward. Checks for a moment and hands
@@ -210,13 +227,16 @@ private struct WheelView: View {
             center
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .scaleEffect(model.isShown || reduceMotion ? 1 : 0.7)
+        .scaleEffect(model.isShown || reduceMotion ? 1 : 0.4, anchor: model.origin)
         .opacity(model.isShown ? 1 : 0)
-        .animation(.spring(duration: 0.25, bounce: 0.25), value: model.highlighted)
+        .animation(.spring(response: 0.25, dampingFraction: 1), value: model.highlighted)
     }
 
     private var surface: some View {
-        Color.clear.glassSurface(in: WheelShape(count: model.options.count))
+        let radius = wheelGeometry.outerRadius + 7
+        return Color.clear
+            .frame(width: radius * 2, height: radius * 2)
+            .glassSurface(in: Circle())
     }
 
     private func slice(_ index: Int, _ format: OutputFormat) -> some View {
@@ -224,6 +244,7 @@ private struct WheelView: View {
         let shape = SliceShape(index: index, count: model.options.count)
         let middle = wheelGeometry.center(of: index, count: model.options.count)
         return ZStack {
+            shape.fill(.primary.opacity(0.055))
             shape
                 .fill(LinearGradient(
                     colors: [format.tint.opacity(0.95), format.tint.opacity(0.75)],
@@ -258,21 +279,6 @@ private struct WheelView: View {
                 .contentTransition(.opacity)
         }
         .frame(width: wheelGeometry.innerRadius * 2 - 24)
-    }
-}
-
-/// The whole wheel: every slice and the round middle.
-private struct WheelShape: Shape {
-    let count: Int
-
-    func path(in rect: CGRect) -> Path {
-        let radius = wheelGeometry.innerRadius - 7
-        var path = Path(ellipseIn: CGRect(
-            x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
-        for index in 0..<count {
-            path.addPath(SliceShape(index: index, count: count).path(in: rect))
-        }
-        return path
     }
 }
 

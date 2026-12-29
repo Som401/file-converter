@@ -56,7 +56,8 @@ sleep 2
 screencapture -x "$SHOTS/list.png"
 osascript -e 'quit app id "io.github.som401.fileconverter"'
 sleep 1
-open "dist/File Converter.app" --args -AppleInterfaceStyle Dark
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
+open "dist/File Converter.app"
 sleep 3
 open -a "$PWD/dist/File Converter.app" "$WORK/sample.png"
 sleep 2

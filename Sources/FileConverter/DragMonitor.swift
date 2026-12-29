@@ -46,7 +46,7 @@ final class DragMonitor {
 
         // The release of another app's drag is not always reported, so the
         // button is checked directly until it comes up.
-        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(timer, forMode: .common)

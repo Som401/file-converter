@@ -28,6 +28,7 @@ struct ContentView: View {
             if !store.items.isEmpty || store.notice != nil { bottomBar }
         }
         .toolbar {
+            ToolbarItem { Spacer() }
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { showsImporter = true } label: { Label("Add Files", systemImage: "plus") }
                     .help("Add files (⌘O)")
@@ -51,6 +52,7 @@ struct ContentView: View {
                 .accessibilityHidden(true)
             Text("Drop images to convert")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
+                .tracking(-0.4)
             Text("Your files stay on this Mac")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -234,6 +236,15 @@ private struct KeyCap: View {
     }
 }
 
+/// Shrinks slightly the moment the mouse goes down.
+private struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
 private struct FormatButton: View {
     let format: OutputFormat
     let isSelected: Bool
@@ -261,10 +272,10 @@ private struct FormatButton: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovered)
-        .animation(.spring(duration: 0.25), value: isSelected)
+        .animation(.spring(response: 0.3, dampingFraction: 1), value: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
