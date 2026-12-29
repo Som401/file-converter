@@ -57,6 +57,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    /// Clicking the Dock icon brings the window back, also after `putAwayWindows`.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showMainWindow?()
+        return true
+    }
+
+    /// While the app is hidden, using the wheel would make macOS show the main window
+    /// again, on top of the files. Closing it first keeps it away.
+    static func putAwayWindows() {
+        guard NSApp.isHidden else { return }
+        for window in NSApp.windows where window.styleMask.contains(.titled) { window.orderOut(nil) }
+    }
+
     /// The app keeps running in the menu bar so that the wheel stays available.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

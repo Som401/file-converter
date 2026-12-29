@@ -31,4 +31,11 @@ check Shift-drag
 sleep 7
 # On empty desktop the app has to say why no wheel opens.
 dist/drag-test 200 600 "$SHOTS" shortcut desktop-empty-
+windows() { osascript -e 'tell application "System Events" to count (windows of (first process whose bundle identifier is "io.github.som401.fileconverter") whose subrole is "AXStandardWindow")'; }
+echo "TEST: main windows while hidden: $(windows)"
+# Opening the app again, as a click on its Dock icon does, brings the window back.
+open "dist/Sanguine.app"
+sleep 3
+screencapture -x "$SHOTS/desktop-reopened.png"
+if [ "$(windows)" = 1 ]; then echo "TEST: window came back"; else echo "TEST: window coming back FAILED: $(windows)"; failed=1; fi
 exit $failed

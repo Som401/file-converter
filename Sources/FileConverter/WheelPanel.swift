@@ -89,6 +89,7 @@ final class WheelController {
             origin.x = min(max(origin.x, screen.minX), screen.maxX - side)
             origin.y = min(max(origin.y, screen.minY), screen.maxY - side)
         }
+        AppDelegate.putAwayWindows()
         panel.setFrameOrigin(origin)
         model.origin = UnitPoint(x: (point.x - origin.x) / side, y: 1 - (point.y - origin.y) / side)
         panel.ignoresMouseEvents = false

@@ -64,6 +64,7 @@ final class ResultsController: ObservableObject {
         if let screen = NSScreen.main?.visibleFrame {
             panel.setFrameOrigin(NSPoint(x: screen.maxX - panel.frame.width - 16, y: screen.minY + 16))
         }
+        AppDelegate.putAwayWindows()
         panel.orderFrontRegardless()
     }
 
