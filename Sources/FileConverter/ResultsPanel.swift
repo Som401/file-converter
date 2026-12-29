@@ -57,7 +57,7 @@ final class ResultsController: ObservableObject {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 220),
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 240),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
         panel.isOpaque = false
@@ -90,12 +90,10 @@ private struct ResultsView: View {
             }
         }
         .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.12), lineWidth: 0.5) }
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
-        .padding(12)
+        .glassSurface(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(20)
         .onHover { controller.isHovered = $0 }
-        .frame(width: 320, height: 220, alignment: .bottom)
+        .frame(width: 340, height: 240, alignment: .bottom)
     }
 
     private var rows: some View {

@@ -11,7 +11,8 @@ struct FileConverterApp: App {
         Window("File Converter", id: "main") {
             ContentView(store: store, showsImporter: $showsImporter, showsShortcuts: $showsShortcuts)
         }
-        .defaultSize(width: 600, height: 500)
+        .defaultSize(width: 620, height: 540)
+        .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {

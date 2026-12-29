@@ -14,7 +14,8 @@ struct ContentView: View {
         Group {
             if store.items.isEmpty { emptyState } else { fileList }
         }
-        .frame(minWidth: 520, minHeight: 400)
+        .frame(minWidth: 540, minHeight: 440)
+        .background { BlurView(material: .underWindowBackground).ignoresSafeArea() }
         .overlay { dropHighlight }
         .dropDestination(for: URL.self) { urls, _ in
             guard !store.isConverting else { return false }
@@ -46,52 +47,57 @@ struct ContentView: View {
         VStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
-                .frame(width: 96, height: 96)
+                .frame(width: 112, height: 112)
                 .accessibilityHidden(true)
             Text("Drop images to convert")
-                .font(.title2.weight(.semibold))
+                .font(.system(size: 24, weight: .bold, design: .rounded))
             Text("Your files stay on this Mac")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button("Add Files…  ⌘O") { showsImporter = true }
                 .controlSize(.large)
                 .buttonStyle(.borderedProminent)
-                .padding(.vertical, 4)
+                .buttonBorderShape(.capsule)
+                .padding(.vertical, 6)
             VStack(alignment: .leading, spacing: 8) {
                 TipRow(keys: "⇧", text: "Hold while dragging a file in Finder")
                 TipRow(keys: HotKey.label, text: "Press while pointing at a file in Finder")
             }
-            .padding(12)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+            .padding(14)
+            .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay {
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
-                .padding(16)
-        }
     }
 
     private var fileList: some View {
-        List(store.items) { item in
-            ItemRow(item: item, isLocked: store.isConverting) {
-                withAnimation(.easeOut(duration: 0.25)) { store.remove(item.id) }
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(store.items) { item in
+                    ItemRow(item: item, isLocked: store.isConverting) {
+                        withAnimation(.easeOut(duration: 0.25)) { store.remove(item.id) }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .transition(.scale(scale: 0.95).combined(with: .opacity))
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
         }
-        .listStyle(.inset)
     }
 
     private var dropHighlight: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8, 5]))
-            .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(Color.accentColor, lineWidth: 3)
+            .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(8)
             .opacity(isTargeted ? 1 : 0)
             .allowsHitTesting(false)
     }
 
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             if let message = store.notice ?? missingToolMessage {
                 Label(message, systemImage: "info.circle")
                     .font(.callout)
@@ -99,8 +105,7 @@ struct ContentView: View {
                     .textSelection(.enabled)
             }
             if !store.items.isEmpty {
-                HStack(spacing: 6) {
-                    Text("Convert to").foregroundStyle(.secondary)
+                HStack(spacing: 8) {
                     ForEach(Array(store.options.enumerated()), id: \.element) { index, format in
                         FormatButton(format: format, isSelected: store.format == format) { store.format = format }
                             .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
@@ -116,23 +121,29 @@ struct ContentView: View {
                         Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting(store.outputs)
                         }
+                        .controlSize(.large)
+                        .buttonBorderShape(.capsule)
                     }
                     if store.isConverting {
                         Button("Cancel") { store.cancel() }
                             .keyboardShortcut(.cancelAction)
+                            .controlSize(.large)
+                            .buttonBorderShape(.capsule)
                     } else {
-                        Button("Convert  ⏎") { store.convert(quality: quality) }
+                        Button("Convert to \(store.format.displayName)  ⏎") { store.convert(quality: quality) }
                             .keyboardShortcut(.defaultAction)
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .buttonBorderShape(.capsule)
                             .disabled(!store.canConvert)
                     }
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .glassSurface(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(12)
     }
 
     private var missingToolMessage: String? {
@@ -231,20 +242,29 @@ private struct FormatButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(format.displayName)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                .padding(.horizontal, 10)
-                .frame(height: 28)
-                .background(
-                    isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.12 : 0.06),
-                    in: RoundedRectangle(cornerRadius: 6))
-                .contentShape(Rectangle())
+            VStack(spacing: 5) {
+                Image(systemName: format.symbol)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(isSelected ? Color.white : format.tint)
+                    .frame(height: 22)
+                Text(format.displayName)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 60)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isSelected
+                          ? AnyShapeStyle(format.tint.gradient)
+                          : AnyShapeStyle(Color.primary.opacity(isHovered ? 0.1 : 0.05)))
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovered)
-        .animation(.easeOut(duration: 0.15), value: isSelected)
+        .animation(.spring(duration: 0.25), value: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

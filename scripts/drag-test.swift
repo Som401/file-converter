@@ -1,5 +1,5 @@
 // Uses the wheel with real mouse and keyboard events, for the automatic build.
-// Usage: drag-test <x> <y> <screenshot folder> drag|shortcut
+// Usage: drag-test <x> <y> <screenshot folder> drag|shortcut [screenshot prefix]
 import CoreGraphics
 import Foundation
 
@@ -39,7 +39,7 @@ if args[4] == "shortcut" {
     let slice = CGPoint(x: start.x, y: start.y - 90)
     mouse(.mouseMoved, slice)
     usleep(400_000)
-    capture("shortcut-wheel")
+    capture((args.count > 5 ? args[5] : "") + "shortcut-wheel")
     mouse(.leftMouseDown, slice)
     mouse(.leftMouseUp, slice)
     usleep(1_500_000)
