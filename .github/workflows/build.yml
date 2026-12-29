@@ -32,7 +32,6 @@ jobs:
       - name: Use the wheel with a real mouse and keyboard
         run: ./scripts/drag-test.sh
       - name: Use the wheel on the desktop
-        if: always()
         run: ./scripts/desktop-test.sh
       - name: Install, then update without losing a custom icon
         run: |

@@ -8,7 +8,7 @@ FILE="$HOME/Desktop/sample"
 rm -f "$FILE".*
 cp "$(find /System/Library/CoreServices -name '*.png' -size +4k 2>/dev/null | head -1)" "$FILE.png"
 [ -x dist/drag-test ] || swiftc scripts/drag-test.swift -o dist/drag-test
-hide() { osascript -e 'tell application "System Events" to set visible of process "FileConverter" to false'; }
+hide() { osascript -e 'tell application "System Events" to set visible of (first process whose bundle identifier is "io.github.som401.fileconverter") to false'; }
 osascript -e 'tell application "Finder"' -e activate -e 'close every window' \
     -e 'set desktop position of item "sample.png" of desktop to {500, 350}' -e 'end tell'
 open "dist/Sanguine.app"
@@ -23,7 +23,7 @@ check() {
 }
 dist/drag-test 500 350 "$SHOTS" shortcut desktop-
 check shortcut
-visible="$(osascript -e 'tell application "System Events" to get visible of process "FileConverter"')"
+visible="$(osascript -e 'tell application "System Events" to get visible of (first process whose bundle identifier is "io.github.som401.fileconverter")')"
 echo "TEST: app visible after the shortcut: $visible"
 sleep 7
 dist/drag-test 500 350 "$SHOTS" drag desktop-

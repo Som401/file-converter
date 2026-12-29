@@ -80,11 +80,9 @@ public enum Converter {
 
     /// Tells a file that macOS protects apart from a damaged one.
     private static func checkAccess(_ input: URL) throws {
-        do {
-            try FileHandle(forReadingFrom: input).close()
-        } catch CocoaError.fileReadNoPermission {
-            throw ConversionError.noAccess
-        } catch {}
+        let file = open(input.path, O_RDONLY)
+        guard file < 0 else { close(file); return }
+        if errno == EPERM || errno == EACCES { throw ConversionError.noAccess }
     }
 
     /// Runs the work in a temporary folder, so that a failed or cancelled
