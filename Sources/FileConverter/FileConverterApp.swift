@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct FileConverterApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = ConversionStore()
     @State private var showsShortcuts = false
     @State private var showsImporter = false
@@ -28,11 +29,30 @@ struct FileConverterApp: App {
         }
 
         Settings { SettingsView() }
+
+        MenuBarExtra("File Converter", systemImage: "arrow.triangle.2.circlepath") { MenuBarMenu() }
+    }
+}
+
+private struct MenuBarMenu: View {
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage("wheelEnabled") private var wheelEnabled = true
+
+    var body: some View {
+        Button("Open File Converter") {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        Toggle("Shift Wheel in Finder", isOn: $wheelEnabled)
+        Divider()
+        Button("Quit File Converter") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
     }
 }
 
 struct SettingsView: View {
     @AppStorage("quality") private var quality = 0.85
+    @AppStorage("wheelEnabled") private var wheelEnabled = true
 
     var body: some View {
         Form {
@@ -46,6 +66,8 @@ struct SettingsView: View {
             Text("Used for JPG, HEIC and WebP. Now \(Int((quality * 100).rounded()))%.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+            Toggle("Show the format wheel when holding Shift during a drag", isOn: $wheelEnabled)
+                .padding(.top, 8)
         }
         .padding(20)
         .frame(width: 400)

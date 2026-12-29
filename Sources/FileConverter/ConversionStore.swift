@@ -28,11 +28,15 @@ final class ConversionStore: ObservableObject {
     }
     @Published var notice: String?
 
+    var onFinish: (() -> Void)?
     private var task: Task<Void, Never>?
 
     var options: [OutputFormat] { OutputFormat.options(for: items.map(\.url)) }
     var canConvert: Bool {
         !isConverting && format.isAvailable && options.contains(format) && items.contains { $0.output == nil }
+    }
+    var hasFailures: Bool {
+        items.contains { if case .failed = $0.state { return true } else { return false } }
     }
     var outputs: [URL] { items.compactMap(\.output) }
 
@@ -78,6 +82,7 @@ final class ConversionStore: ObservableObject {
                 }
             }
             isConverting = false
+            onFinish?()
         }
     }
 

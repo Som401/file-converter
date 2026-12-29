@@ -54,6 +54,10 @@ struct ContentView: View {
             Text("⌘O")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+            Text("Or hold Shift while dragging a file in Finder")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -121,7 +125,7 @@ struct ContentView: View {
     }
 }
 
-private struct ItemRow: View {
+struct ItemRow: View {
     let item: ConversionItem
     let isLocked: Bool
     let remove: () -> Void

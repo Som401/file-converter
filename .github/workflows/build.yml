@@ -20,3 +20,10 @@ jobs:
           sleep 5
           kill -0 $pid
           kill $pid
+      - name: Convert a file with a real Shift-drag
+        run: ./scripts/drag-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: dist/screenshots
