@@ -110,6 +110,20 @@ final class DocumentTests: XCTestCase {
             .trimmingCharacters(in: .whitespacesAndNewlines), "Name,Total\nOrange,42")
     }
 
+    func testReadsAccentsAndSemicolons() throws {
+        for (name, encoding) in [("new", String.Encoding.utf8), ("old", .windowsCP1252)] {
+            let table = folder.appendingPathComponent("\(name).csv")
+            try "Prénom;Total\nZoé;42\n".write(to: table, atomically: true, encoding: encoding)
+            let sheet = try Converter.convert(table, to: .xlsx)
+            let csv = try String(contentsOf: Converter.convert(sheet, to: .csv), encoding: .utf8)
+            XCTAssertEqual(csv.trimmingCharacters(in: .whitespacesAndNewlines), "Prénom,Total\nZoé,42", name)
+
+            let note = folder.appendingPathComponent("\(name).txt")
+            try "Déjà vu".write(to: note, atomically: true, encoding: encoding)
+            XCTAssertEqual(try pages(Converter.convert(note, to: .pdf)), ["Déjà vu"], name)
+        }
+    }
+
     func testMergeIsOfferedOnlyForSeveralPDFs() {
         let a = URL(fileURLWithPath: "/tmp/a.pdf"), b = URL(fileURLWithPath: "/tmp/b.PDF")
         XCTAssertEqual(FileAction.options(for: [a]), [.convert(.jpg), .convert(.png), .convert(.txt), .split])
