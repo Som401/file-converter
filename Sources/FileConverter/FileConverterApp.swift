@@ -64,7 +64,7 @@ struct SettingsView: View {
             } maximumValueLabel: {
                 Text("Better")
             }
-            Text("Used for JPG, HEIC and WebP. Now \(Int((quality * 100).rounded()))%.")
+            Text("Used for JPG, HEIC, WebP and AVIF. Now \(Int((quality * 100).rounded()))%.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Toggle("Show the format wheel when holding Shift during a drag", isOn: $wheelEnabled)

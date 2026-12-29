@@ -2,7 +2,7 @@ import AppKit
 import ConverterCore
 import SwiftUI
 
-let wheelGeometry = WheelGeometry(innerRadius: 56, outerRadius: 158)
+let wheelGeometry = WheelGeometry(innerRadius: 61, outerRadius: 153)
 
 @MainActor
 final class WheelModel: ObservableObject {
@@ -19,7 +19,6 @@ final class WheelModel: ObservableObject {
     @Published var origin = UnitPoint.center
     @Published var isShown = false
     @Published var title = ""
-    @Published var file: URL?
 }
 
 private final class WheelWindow: NSPanel {
@@ -38,7 +37,7 @@ final class WheelController {
     private let panel: WheelWindow
     private var files: [URL] = []
     private var previousApp: NSRunningApplication?
-    private let side = wheelGeometry.outerRadius * 2 + 60
+    private let side = wheelGeometry.outerRadius * 2 + 110
 
     init() {
         panel = WheelWindow(
@@ -79,7 +78,6 @@ final class WheelController {
         guard !options.isEmpty else { return false }
         self.files = files
         previousApp = NSApp.isActive ? nil : NSWorkspace.shared.frontmostApplication
-        model.file = files.first
         model.title = files.count == 1 ? files[0].pathExtension.uppercased() : "\(files.count) files"
         model.options = options
         model.highlighted = nil
@@ -218,13 +216,20 @@ private struct WheelView: View {
     @ObservedObject var model: WheelModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private let ringRadius = wheelGeometry.outerRadius + 7
+    private var chosen: OutputFormat? { model.highlighted.map { model.options[$0] } }
+
     var body: some View {
         ZStack {
-            surface
+            Circle()
+                .fill(Color.wheelRing)
+                .frame(width: ringRadius * 2, height: ringRadius * 2)
+                .shadow(color: .black.opacity(0.22), radius: 18, y: 6)
             ForEach(Array(model.options.enumerated()), id: \.element) { index, format in
                 slice(index, format)
             }
             center
+            caption.offset(y: ringRadius + 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .scaleEffect(model.isShown || reduceMotion ? 1 : 0.4, anchor: model.origin)
@@ -232,78 +237,98 @@ private struct WheelView: View {
         .animation(.spring(response: 0.25, dampingFraction: 1), value: model.highlighted)
     }
 
-    private var surface: some View {
-        let radius = wheelGeometry.outerRadius + 7
-        return Color.clear
-            .frame(width: radius * 2, height: radius * 2)
-            .glassSurface(in: Circle())
-    }
-
     private func slice(_ index: Int, _ format: OutputFormat) -> some View {
         let isHighlighted = model.highlighted == index
         let shape = SliceShape(index: index, count: model.options.count)
         let middle = wheelGeometry.center(of: index, count: model.options.count)
+        let side = (wheelGeometry.outerRadius + 40) * 2
         return ZStack {
-            shape.fill(.primary.opacity(0.055))
-            shape
-                .fill(LinearGradient(
-                    colors: [format.tint.opacity(0.95), format.tint.opacity(0.75)],
-                    startPoint: .top, endPoint: .bottom))
-                .shadow(color: format.tint.opacity(0.5), radius: 10)
-                .opacity(isHighlighted ? 1 : 0)
-            VStack(spacing: 5) {
-                Image(systemName: format.symbol)
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(isHighlighted ? Color.white : format.tint)
-                Text(format.displayName)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(isHighlighted ? Color.white : Color.primary)
-            }
-            .scaleEffect(isHighlighted ? 1.12 : 1)
-            .offset(x: middle.x, y: -middle.y)
+            shape.fill(Color.wheelSlice)
+            shape.fill(RadialGradient(
+                colors: [.wheelGlow, .wheelGlow.opacity(0)],
+                center: UnitPoint(x: 0.5 + middle.x / side, y: 0.5 - middle.y / side),
+                startRadius: 0, endRadius: 52))
+            shape.stroke(Color.wheelOutline, lineWidth: 1)
+            shape.fill(Color.brand).opacity(isHighlighted ? 1 : 0)
+            Text(format.displayName)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(isHighlighted ? Color.white : Color.primary)
+                .offset(x: middle.x, y: -middle.y)
         }
-        // The slice under the pointer grows out of the ring.
-        .scaleEffect(isHighlighted && !reduceMotion ? 1.05 : 1)
-        .zIndex(isHighlighted ? 1 : 0)
+        .frame(width: side, height: side)
     }
 
     private var center: some View {
-        VStack(spacing: 4) {
-            if let file = model.file {
-                Thumbnail(url: file, size: 44)
-            }
-            Text(model.highlighted.map { "to \(model.options[$0].displayName)" } ?? model.title)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
+        ZStack {
+            Circle()
+                .fill(Color.wheelCenter)
+                .frame(width: wheelGeometry.innerRadius * 2 - 14, height: wheelGeometry.innerRadius * 2 - 14)
+            Text(chosen?.displayName ?? model.title)
+                .font(.system(size: 14, weight: .medium))
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .contentTransition(.opacity)
+                .padding(.horizontal, 8)
+                .frame(width: 88, height: 40)
+                .background {
+                    Capsule().fill(Color.wheelPill).shadow(color: .black.opacity(0.1), radius: 5, y: 2)
+                }
         }
-        .frame(width: wheelGeometry.innerRadius * 2 - 24)
+    }
+
+    /// Readable on any desktop, so it sits on its own small surface.
+    private var caption: some View {
+        Text(chosen.map { "Convert to \($0.displayName)" } ?? "Choose a format")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.secondary)
+            .contentTransition(.opacity)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background { Capsule().fill(Color.wheelCenter).shadow(color: .black.opacity(0.15), radius: 5, y: 2) }
     }
 }
 
-/// One slice with rounded corners and an even gap to its neighbors.
+/// One slice with straight sides, an even gap to its neighbors, and corners that
+/// are rounder on the outside than on the inside.
 private struct SliceShape: Shape {
     let index: Int
     let count: Int
 
     func path(in rect: CGRect) -> Path {
-        let corner: CGFloat = 9
-        let gap: CGFloat = 5
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let outer = wheelGeometry.outerRadius - corner
-        let inner = wheelGeometry.innerRadius + corner
+        let outer = wheelGeometry.outerRadius
+        let inner = wheelGeometry.innerRadius
+        let outerCorner: CGFloat = count > 6 ? 22 : 26
+        let innerCorner: CGFloat = 10
+        let gap: CGFloat = count > 1 ? 6 : 0
         let size = 2 * CGFloat.pi / CGFloat(count)
         let start = CGFloat(index) * size - size / 2 - .pi / 2
-        // Draw a smaller slice, then thicken its outline to round the corners.
-        let outerInset = count > 1 ? asin((gap / 2 + corner) / outer) : 0
-        let innerInset = count > 1 ? asin((gap / 2 + corner) / inner) : 0
+        let end = start + size
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+
+        func point(_ radius: CGFloat, _ angle: CGFloat) -> CGPoint {
+            CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+        }
+        /// The angle that keeps half the gap clear at this distance.
+        func inset(_ radius: CGFloat) -> CGFloat { asin(gap / 2 / radius) }
+
         var path = Path()
-        path.addArc(center: center, radius: outer, startAngle: .radians(start + outerInset),
-                    endAngle: .radians(start + size - outerInset), clockwise: false)
-        path.addArc(center: center, radius: inner, startAngle: .radians(start + size - innerInset),
-                    endAngle: .radians(start + innerInset), clockwise: true)
+        path.move(to: point(outer - outerCorner, start + inset(outer - outerCorner)))
+        path.addQuadCurve(to: point(outer, start + inset(outer) + outerCorner / outer),
+                          control: point(outer, start + inset(outer)))
+        path.addArc(center: center, radius: outer,
+                    startAngle: .radians(start + inset(outer) + outerCorner / outer),
+                    endAngle: .radians(end - inset(outer) - outerCorner / outer), clockwise: false)
+        path.addQuadCurve(to: point(outer - outerCorner, end - inset(outer - outerCorner)),
+                          control: point(outer, end - inset(outer)))
+        path.addLine(to: point(inner + innerCorner, end - inset(inner + innerCorner)))
+        path.addQuadCurve(to: point(inner, end - inset(inner) - innerCorner / inner),
+                          control: point(inner, end - inset(inner)))
+        path.addArc(center: center, radius: inner,
+                    startAngle: .radians(end - inset(inner) - innerCorner / inner),
+                    endAngle: .radians(start + inset(inner) + innerCorner / inner), clockwise: true)
+        path.addQuadCurve(to: point(inner + innerCorner, start + inset(inner + innerCorner)),
+                          control: point(inner, start + inset(inner)))
         path.closeSubpath()
-        return path.union(path.strokedPath(StrokeStyle(lineWidth: corner * 2, lineJoin: .round)))
+        return path
     }
 }

@@ -1,26 +1,40 @@
+import AppKit
 import ConverterCore
 import SwiftUI
 
 extension OutputFormat {
     var symbol: String {
         switch self {
-        case .jpg: return "photo.fill"
-        case .png: return "square.on.circle.fill"
+        case .jpg: return "photo"
+        case .png: return "square.on.circle"
+        case .webp: return "globe"
         case .heic: return "iphone"
         case .tiff: return "camera.aperture"
-        case .webp: return "globe"
-        case .pdf: return "doc.richtext.fill"
+        case .avif: return "sparkles"
+        case .bmp: return "square.grid.3x3"
+        case .pdf: return "doc.richtext"
         }
     }
+}
 
-    var tint: Color {
-        switch self {
-        case .jpg: return .orange
-        case .png: return .blue
-        case .heic: return .purple
-        case .tiff: return .teal
-        case .webp: return .green
-        case .pdf: return .red
-        }
+extension Color {
+    /// The app's one highlight color, also used in its logo.
+    static let brand = Color(red: 0.94, green: 0.38, blue: 0.16)
+
+    // The wheel, with light and dark chosen separately.
+    static let wheelRing = dynamic(light: 0xE5E7E9, dark: 0x242629)
+    static let wheelSlice = dynamic(light: 0xEEF0F1, dark: 0x36393D)
+    static let wheelGlow = dynamic(light: 0xF8F9F9, dark: 0x42464B)
+    static let wheelOutline = dynamic(light: 0xCDD0D3, dark: 0x54585E)
+    static let wheelCenter = dynamic(light: 0xFFFFFF, dark: 0x191A1C)
+    static let wheelPill = dynamic(light: 0xFFFFFF, dark: 0x303337)
+
+    private static func dynamic(light: Int, dark: Int) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(
+                srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        })
     }
 }

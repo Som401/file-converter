@@ -11,9 +11,13 @@ public enum ImageConverter {
 
     private static let readableTypes = Set(CGImageSourceCopyTypeIdentifiers() as? [String] ?? [])
 
+    static func canWrite(_ type: UTType) -> Bool { writableTypes.contains(type.identifier) }
+
+    private static let writableTypes = Set(CGImageDestinationCopyTypeIdentifiers() as? [String] ?? [])
+
     /// Converts one image and returns the new file. The original is never changed.
     /// - Parameters:
-    ///   - quality: 0 to 1, used by JPG, HEIC and WebP.
+    ///   - quality: 0 to 1, used by JPG, HEIC, WebP and AVIF.
     ///   - folder: where to save; next to the original when nil.
     public static func convert(
         _ input: URL, to format: OutputFormat, quality: Double = 0.85, folder: URL? = nil
@@ -37,9 +41,15 @@ public enum ImageConverter {
                 "-quiet", "-metadata", "all", "-q", String(Int((quality * 100).rounded())),
                 intermediate.path, "-o", output.path,
             ])
-        case .jpg, .heic:
+        case .avif where format.tool != nil:
+            let intermediate = workFolder.appendingPathComponent("input.png")
+            try writeImage(source, type: .png, quality: nil, to: intermediate)
+            try ExternalTool.avifenc.run([
+                "-q", String(Int((quality * 100).rounded())), "-s", "7", intermediate.path, output.path,
+            ])
+        case .jpg, .heic, .avif:
             try writeImage(source, type: format.type, quality: quality, to: output)
-        case .png, .tiff:
+        case .png, .tiff, .bmp:
             try writeImage(source, type: format.type, quality: nil, to: output)
         }
 
@@ -82,7 +92,7 @@ public enum ImageConverter {
     private static func writeImage(_ source: CGImageSource, type: UTType, quality: Double?, to url: URL) throws {
         let index = CGImageSourceGetPrimaryImageIndex(source)
         var image = try uprightImage(source, index)
-        if type == .jpeg { image = flattenedOnWhite(image) }
+        if type == .jpeg || type == .bmp { image = flattenedOnWhite(image) }
 
         // Keep the date, camera and location details; the rotation is already applied.
         var info = properties(source, index)
@@ -99,7 +109,7 @@ public enum ImageConverter {
         guard CGImageDestinationFinalize(destination) else { throw ConversionError.writeFailed }
     }
 
-    /// JPG has no transparency; without this, clear areas would turn black.
+    /// JPG and BMP have no transparency; without this, clear areas would turn black.
     private static func flattenedOnWhite(_ image: CGImage) -> CGImage {
         switch image.alphaInfo {
         case .none, .noneSkipFirst, .noneSkipLast: return image

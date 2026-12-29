@@ -37,6 +37,7 @@ struct ContentView: View {
                     .help("Settings (⌘,)")
             }
         }
+        .tint(.brand)
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.image], allowsMultipleSelection: true) {
             if case .success(let urls) = $0 { store.add(urls) }
         }
@@ -91,8 +92,8 @@ struct ContentView: View {
 
     private var dropHighlight: some View {
         RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(Color.accentColor, lineWidth: 3)
-            .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .strokeBorder(Color.brand, lineWidth: 3)
+            .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(8)
             .opacity(isTargeted ? 1 : 0)
             .allowsHitTesting(false)
@@ -150,7 +151,7 @@ struct ContentView: View {
 
     private var missingToolMessage: String? {
         guard !store.items.isEmpty, !store.format.isAvailable else { return nil }
-        return "WebP needs one extra tool. In Terminal, run: \(ExternalTool.cwebp.installCommand)"
+        return "\(store.format.displayName) needs one extra tool. In Terminal, run: \(store.format.tool?.installCommand ?? "")"
     }
 }
 
@@ -256,7 +257,7 @@ private struct FormatButton: View {
             VStack(spacing: 5) {
                 Image(systemName: format.symbol)
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.white : format.tint)
+                    .foregroundStyle(isSelected ? Color.white : Color.secondary)
                     .frame(height: 22)
                 Text(format.displayName)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -267,7 +268,7 @@ private struct FormatButton: View {
             .background {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(isSelected
-                          ? AnyShapeStyle(format.tint.gradient)
+                          ? AnyShapeStyle(Color.brand)
                           : AnyShapeStyle(Color.primary.opacity(isHovered ? 0.1 : 0.05)))
             }
             .contentShape(Rectangle())
@@ -297,7 +298,7 @@ private struct ShortcutsView: View {
     @Environment(\.dismiss) private var dismiss
     private let shortcuts = [
         ("Wheel in Finder, on a file", HotKey.label), ("Wheel in Finder, dragging", "⇧"),
-        ("Add files", "⌘O"), ("Choose a format", "⌘1 to ⌘6"), ("Convert", "⏎"), ("Cancel", "esc"),
+        ("Add files", "⌘O"), ("Choose a format", "⌘1 to ⌘8"), ("Convert", "⏎"), ("Cancel", "esc"),
         ("Clear list", "⌘⌫"), ("Settings", "⌘,"), ("This list", "⌘/"),
     ]
 

@@ -7,6 +7,7 @@ public struct ExternalTool: Sendable {
     public let installCommand: String
 
     public static let cwebp = ExternalTool(name: "cwebp", installCommand: "brew install webp")
+    public static let avifenc = ExternalTool(name: "avifenc", installCommand: "brew install libavif")
 
     public var url: URL? {
         ["/opt/homebrew/bin", "/usr/local/bin"]

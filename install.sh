@@ -27,6 +27,7 @@ cp -R "dist/File Converter.app" "$TARGET/"
 echo "Installed in $TARGET. Opening it now."
 open "$TARGET/File Converter.app"
 
-if [ ! -x /opt/homebrew/bin/cwebp ] && [ ! -x /usr/local/bin/cwebp ]; then
-    echo "Optional: to save files as WebP, run: brew install webp"
-fi
+missing=""
+[ -x /opt/homebrew/bin/cwebp ] || [ -x /usr/local/bin/cwebp ] || missing="$missing webp"
+[ -x /opt/homebrew/bin/avifenc ] || [ -x /usr/local/bin/avifenc ] || missing="$missing libavif"
+[ -z "$missing" ] || echo "Optional, for more formats (WebP, AVIF): brew install$missing"

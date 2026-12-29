@@ -3,7 +3,7 @@
 A native Mac app that converts files on your Mac, without uploading them.
 
 This version converts images: JPG, PNG, HEIC, TIFF, WebP, AVIF, GIF, BMP and camera RAW files
-into JPG, PNG, HEIC, TIFF, WebP or PDF. Converted copies are saved next to the original,
+into JPG, PNG, WebP, HEIC, TIFF, AVIF, BMP or PDF. Converted copies are saved next to the original,
 which is never changed. Animated GIFs convert their first frame.
 
 ## Use it from Finder
@@ -27,7 +27,7 @@ cd file-converter
 ./install.sh
 ```
 
-Saving as WebP needs one extra tool: `brew install webp`.
+Saving as WebP or AVIF needs two extra tools: `brew install webp libavif`.
 
 ## Update
 
