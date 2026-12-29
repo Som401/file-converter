@@ -38,7 +38,7 @@ struct ContentView: View {
             }
         }
         .tint(.brand)
-        .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.image], allowsMultipleSelection: true) {
+        .fileImporter(isPresented: $showsImporter, allowedContentTypes: FileKind.readableTypes, allowsMultipleSelection: true) {
             if case .success(let urls) = $0 { store.add(urls) }
         }
         .onOpenURL { store.add([$0]) }
@@ -51,10 +51,10 @@ struct ContentView: View {
                 .resizable()
                 .frame(width: 112, height: 112)
                 .accessibilityHidden(true)
-            Text("Drop images to convert")
+            Text("Drop files to convert")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .tracking(-0.4)
-            Text("Your files stay on this Mac")
+            Text("Images, video and audio. Your files stay on this Mac.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button("Add Files…  ⌘O") { showsImporter = true }
@@ -182,7 +182,7 @@ struct ItemRow: View {
     @ViewBuilder private var detail: some View {
         switch item.state {
         case .ready: Text(description(of: item.url)).font(.caption).foregroundStyle(.secondary)
-        case .converting: Text("Converting…").font(.caption).foregroundStyle(.secondary)
+        case .converting(let progress): Text(progress.map { "Converting… \(Int($0 * 100))%" } ?? "Converting…").monospacedDigit().font(.caption).foregroundStyle(.secondary)
         case .done(let url): Text("\(description(of: url)) · drag it anywhere").font(.caption).foregroundStyle(.secondary)
         case .failed(let message): Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
         }
@@ -195,8 +195,12 @@ struct ItemRow: View {
     }
 
     @ViewBuilder private var status: some View {
-        if case .converting = item.state {
-            ProgressView().controlSize(.small)
+        if case .converting(let progress) = item.state {
+            if let progress {
+                ProgressView(value: progress).progressViewStyle(.circular).controlSize(.small)
+            } else {
+                ProgressView().controlSize(.small)
+            }
         } else if isHovered && !isLocked {
             Button(action: remove) { Image(systemName: "xmark.circle.fill") }
                 .buttonStyle(.plain)

@@ -13,6 +13,14 @@ extension OutputFormat {
         case .avif: return "sparkles"
         case .bmp: return "square.grid.3x3"
         case .pdf: return "doc.richtext"
+        case .mp4, .mov: return "film"
+        case .webm: return "play.rectangle.on.rectangle"
+        case .mkv: return "film.stack"
+        case .gif: return "photo.stack"
+        case .mp3, .m4a: return "music.note"
+        case .wav, .aiff: return "waveform"
+        case .flac: return "hifispeaker"
+        case .ogg, .opus: return "headphones"
         }
     }
 }

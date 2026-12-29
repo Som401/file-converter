@@ -65,4 +65,10 @@ screencapture -x "$SHOTS/dark.png"
 osascript -e 'tell application "Finder" to activate'
 sleep 1
 dist/drag-test "$X" "$Y" "$SHOTS" shortcut dark-
+/opt/homebrew/bin/ffmpeg -v error -f lavfi -i testsrc=s=640x360:d=2 -pix_fmt yuv420p "$WORK/clip.mp4"
+osascript -e 'quit app id "io.github.som401.fileconverter"'
+sleep 1
+open -a "$PWD/dist/File Converter.app" "$WORK/clip.mp4"
+sleep 3
+screencapture -x "$SHOTS/video.png"
 exit $failed

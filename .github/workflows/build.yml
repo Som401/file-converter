@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: brew install webp libavif
+      - run: brew install webp libavif ffmpeg
       - run: swift test
       - run: ./build.sh
       - name: Check that the app starts

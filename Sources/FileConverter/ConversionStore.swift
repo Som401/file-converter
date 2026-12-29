@@ -4,7 +4,9 @@ import SwiftUI
 
 struct ConversionItem: Identifiable {
     enum State {
-        case ready, converting
+        case ready
+        /// 0 to 1, or nil when the engine does not report progress.
+        case converting(Double?)
         case done(URL)
         case failed(String)
     }
@@ -30,6 +32,7 @@ final class ConversionStore: ObservableObject {
 
     var onFinish: (() -> Void)?
     private var task: Task<Void, Never>?
+    private var control: ConversionControl?
 
     var options: [OutputFormat] { OutputFormat.options(for: items.map(\.url)) }
     var canConvert: Bool {
@@ -44,11 +47,11 @@ final class ConversionStore: ObservableObject {
         guard !isConverting else { return }
         let known = Set(items.map(\.url))
         let new = urls.filter { !known.contains($0) }
-        let readable = new.filter(ImageConverter.canRead)
+        let readable = new.filter { FileKind($0) != nil }
         items += readable.map { ConversionItem(url: $0) }
         let skipped = new.count - readable.count
         notice = skipped == 0 ? nil
-            : "\(skipped) \(skipped == 1 ? "file was" : "files were") skipped. This version converts images only."
+            : "\(skipped) \(skipped == 1 ? "file was" : "files were") skipped. This version converts images, video and audio."
         if !options.contains(format), let first = options.first { format = first }
     }
 
@@ -65,19 +68,25 @@ final class ConversionStore: ObservableObject {
     }
 
     func convert(quality: Double) {
-        guard canConvert else { return }
+        guard !isConverting, options.contains(format) else { return }
         isConverting = true
         notice = nil
         let format = format
         task = Task {
             for item in items where item.output == nil {
                 if Task.isCancelled { break }
-                setState(.converting, for: item.id)
+                setState(.converting(nil), for: item.id)
+                let control = ConversionControl { [weak self] progress in
+                    Task { @MainActor in self?.setProgress(progress, for: item.id) }
+                }
+                self.control = control
                 let result = await Task.detached(priority: .userInitiated) {
-                    Result { try ImageConverter.convert(item.url, to: format, quality: quality) }
+                    Result { try Converter.convert(item.url, to: format, quality: quality, control: control) }
                 }.value
+                self.control = nil
                 switch result {
                 case .success(let url): setState(.done(url), for: item.id)
+                case .failure(ConversionError.cancelled): setState(.ready, for: item.id)
                 case .failure(let error): setState(.failed(error.localizedDescription), for: item.id)
                 }
             }
@@ -86,8 +95,16 @@ final class ConversionStore: ObservableObject {
         }
     }
 
-    /// Stops after the file being converted now.
-    func cancel() { task?.cancel() }
+    func cancel() {
+        task?.cancel()
+        control?.cancel()
+    }
+
+    private func setProgress(_ progress: Double, for id: ConversionItem.ID) {
+        guard let index = items.firstIndex(where: { $0.id == id }),
+              case .converting = items[index].state else { return }
+        items[index].state = .converting(progress)
+    }
 
     private func resetResults() {
         for index in items.indices { items[index].state = .ready }

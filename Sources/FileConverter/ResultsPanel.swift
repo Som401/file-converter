@@ -31,8 +31,9 @@ final class ResultsController: ObservableObject {
 
     func close() {
         closeTask?.cancel()
-        jobs.removeAll { !$0.store.isConverting }
-        if jobs.isEmpty { panel?.orderOut(nil) }
+        jobs.forEach { $0.store.cancel() }
+        jobs = []
+        panel?.orderOut(nil)
     }
 
     /// Finished results leave by themselves; failures stay until dismissed.
@@ -81,7 +82,7 @@ private struct ResultsView: View {
                 Button { controller.close() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .help("Close")
+                    .help("Close, and cancel anything still converting")
                     .accessibilityLabel("Close")
             }
             ViewThatFits(in: .vertical) {

@@ -61,8 +61,8 @@ final class ImageConverterTests: XCTestCase {
         for (name, type) in inputs {
             let input = try makeImage(name, type: type)
             let original = try Data(contentsOf: input)
-            for format in OutputFormat.allCases {
-                let output = try ImageConverter.convert(input, to: format)
+            for format in FileKind.image.formats {
+                let output = try Converter.convert(input, to: format)
                 if format == .pdf {
                     let document = try XCTUnwrap(CGPDFDocument(output as CFURL), "\(name) to pdf")
                     XCTAssertEqual(document.numberOfPages, 1)
@@ -80,37 +80,37 @@ final class ImageConverterTests: XCTestCase {
     }
 
     func testReadsWebP() throws {
-        let webp = try ImageConverter.convert(makeImage("a.png", type: .png), to: .webp)
+        let webp = try Converter.convert(makeImage("a.png", type: .png), to: .webp)
         XCTAssertTrue(ImageConverter.canRead(webp))
-        XCTAssertEqual(try open(ImageConverter.convert(webp, to: .jpg)).image.width, 60)
+        XCTAssertEqual(try open(Converter.convert(webp, to: .jpg)).image.width, 60)
     }
 
     func testSidewaysPhotoComesOutUpright() throws {
         let input = try makeImage("phone.jpg", type: .jpeg, orientation: 6)
-        for format in OutputFormat.allCases where format != .pdf {
-            let image = try open(ImageConverter.convert(input, to: format)).image
+        for format in FileKind.image.formats where format != .pdf {
+            let image = try open(Converter.convert(input, to: format)).image
             XCTAssertEqual([image.width, image.height], [40, 60], "\(format)")
         }
     }
 
     func testTransparencyBecomesWhiteInJPG() throws {
         let input = try makeImage("logo.png", type: .png, clear: true)
-        let pixel = try firstPixel(open(ImageConverter.convert(input, to: .jpg)).image)
+        let pixel = try firstPixel(open(Converter.convert(input, to: .jpg)).image)
         XCTAssertGreaterThan(pixel[0], 250)
         XCTAssertGreaterThan(pixel[2], 250)
     }
 
     func testNeverOverwrites() throws {
         let input = try makeImage("photo.png", type: .png)
-        let names = try (1...3).map { _ in try ImageConverter.convert(input, to: .jpg).lastPathComponent }
+        let names = try (1...3).map { _ in try Converter.convert(input, to: .jpg).lastPathComponent }
         XCTAssertEqual(names, ["photo.jpg", "photo 2.jpg", "photo 3.jpg"])
-        XCTAssertEqual(try ImageConverter.convert(input, to: .png).lastPathComponent, "photo 2.png")
+        XCTAssertEqual(try Converter.convert(input, to: .png).lastPathComponent, "photo 2.png")
     }
 
     func testRejectsFilesThatAreNotImages() throws {
         let fake = folder.appendingPathComponent("fake.png")
         try Data("not an image".utf8).write(to: fake)
-        XCTAssertThrowsError(try ImageConverter.convert(fake, to: .jpg))
+        XCTAssertThrowsError(try Converter.convert(fake, to: .jpg))
         XCTAssertFalse(ImageConverter.canRead(URL(fileURLWithPath: "/tmp/notes.txt")))
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("fake.jpg").path))
     }

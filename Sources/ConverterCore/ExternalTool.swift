@@ -8,6 +8,8 @@ public struct ExternalTool: Sendable {
 
     public static let cwebp = ExternalTool(name: "cwebp", installCommand: "brew install webp")
     public static let avifenc = ExternalTool(name: "avifenc", installCommand: "brew install libavif")
+    public static let ffmpeg = ExternalTool(name: "ffmpeg", installCommand: "brew install ffmpeg")
+    static let ffprobe = ExternalTool(name: "ffprobe", installCommand: "brew install ffmpeg")
 
     public var url: URL? {
         ["/opt/homebrew/bin", "/usr/local/bin"]
@@ -15,16 +17,25 @@ public struct ExternalTool: Sendable {
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 
-    func run(_ arguments: [String]) throws {
+    /// Runs the tool and waits for it to finish.
+    /// - Parameter onOutput: receives what the tool prints, as it arrives.
+    func run(
+        _ arguments: [String], control: ConversionControl = ConversionControl(),
+        onOutput: (Data) -> Void = { _ in }
+    ) throws {
         guard let url else { throw ConversionError.missingTool(self) }
         let process = Process()
+        let output = Pipe()
         process.executableURL = url
         process.arguments = arguments
         process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
+        process.standardOutput = output
         process.standardError = FileHandle.nullDevice
-        try process.run()
+        try control.start(process)
+        defer { control.finish() }
+        while case let data = output.fileHandleForReading.availableData, !data.isEmpty { onOutput(data) }
         process.waitUntilExit()
+        if control.isCancelled { throw ConversionError.cancelled }
         guard process.terminationStatus == 0 else { throw ConversionError.writeFailed }
     }
 }

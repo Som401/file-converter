@@ -15,21 +15,11 @@ public enum ImageConverter {
 
     private static let writableTypes = Set(CGImageDestinationCopyTypeIdentifiers() as? [String] ?? [])
 
-    /// Converts one image and returns the new file. The original is never changed.
-    /// - Parameters:
-    ///   - quality: 0 to 1, used by JPG, HEIC, WebP and AVIF.
-    ///   - folder: where to save; next to the original when nil.
-    public static func convert(
-        _ input: URL, to format: OutputFormat, quality: Double = 0.85, folder: URL? = nil
-    ) throws -> URL {
+    /// - Parameter quality: 0 to 1, used by JPG, HEIC, WebP and AVIF.
+    static func write(_ input: URL, to format: OutputFormat, quality: Double, output: URL) throws {
         guard let source = CGImageSourceCreateWithURL(input as CFURL, nil),
               CGImageSourceGetCount(source) > 0 else { throw ConversionError.unreadable }
-
-        let workFolder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FileConverter-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: workFolder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: workFolder) }
-        let output = workFolder.appendingPathComponent("output.\(format.fileExtension)")
+        let workFolder = output.deletingLastPathComponent()
 
         switch format {
         case .pdf:
@@ -51,13 +41,9 @@ public enum ImageConverter {
             try writeImage(source, type: format.type, quality: quality, to: output)
         case .png, .tiff, .bmp:
             try writeImage(source, type: format.type, quality: nil, to: output)
+        default:
+            throw ConversionError.writeFailed
         }
-
-        return try OutputNaming.place(
-            output,
-            as: input.deletingPathExtension().lastPathComponent,
-            extension: format.fileExtension,
-            in: folder ?? input.deletingLastPathComponent())
     }
 
     // MARK: - Reading

@@ -3,28 +3,14 @@ import UniformTypeIdentifiers
 
 public enum OutputFormat: String, CaseIterable, Identifiable, Sendable {
     case jpg, png, webp, heic, tiff, avif, bmp, pdf
+    case mp4, mov, webm, mkv, gif
+    case mp3, m4a, wav, flac, ogg, opus, aiff
 
     public var id: String { rawValue }
     public var fileExtension: String { rawValue }
     public var displayName: String { rawValue.uppercased() }
 
-    public var type: UTType {
-        switch self {
-        case .jpg: return .jpeg
-        case .png: return .png
-        case .heic: return .heic
-        case .tiff: return .tiff
-        case .webp: return .webP
-        case .avif: return UTType("public.avif") ?? .image
-        case .bmp: return .bmp
-        case .pdf: return .pdf
-        }
-    }
-
-    /// Formats whose size depends on the quality setting.
-    public var usesQuality: Bool {
-        [.jpg, .heic, .webp, .avif].contains(self)
-    }
+    public var type: UTType { UTType(filenameExtension: rawValue) ?? .data }
 
     /// Whether this Mac can write the format right now.
     public var isAvailable: Bool {
@@ -34,17 +20,25 @@ public enum OutputFormat: String, CaseIterable, Identifiable, Sendable {
     /// The extra tool that writes this format, when macOS cannot do it itself.
     public var tool: ExternalTool? {
         switch self {
+        case .jpg, .png, .heic, .tiff, .bmp, .pdf: return nil
         case .webp: return .cwebp
         case .avif: return ImageConverter.canWrite(type) ? nil : .avifenc
-        default: return nil
+        default: return .ffmpeg
         }
     }
 
     /// Formats that make sense for every one of the given files.
     public static func options(for files: [URL]) -> [OutputFormat] {
-        guard !files.isEmpty, files.allSatisfy(ImageConverter.canRead) else { return [] }
-        return allCases.filter { format in
-            !files.allSatisfy { UTType(filenameExtension: $0.pathExtension) == format.type }
+        let kinds = files.map { FileKind($0) }
+        guard let first = kinds.first, let first else { return [] }
+        return first.formats.filter { format in
+            kinds.allSatisfy { $0?.formats.contains(format) == true }
+                && !files.allSatisfy(format.matches)
         }
+    }
+
+    private func matches(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        return ext == rawValue || ["jpeg": "jpg", "tif": "tiff", "aif": "aiff", "oga": "ogg", "m4v": "mp4"][ext] == rawValue
     }
 }
