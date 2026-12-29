@@ -52,7 +52,7 @@ final class MediaConverterTests: XCTestCase {
     func testEveryAudioConversion() throws {
         let expected: [OutputFormat: String] = [
             .mp3: "mp3", .m4a: "aac", .wav: "pcm_s16le", .flac: "flac",
-            .ogg: "vorbis", .opus: "opus", .aiff: "pcm_s16be",
+            .ogg: "opus", .opus: "opus", .aiff: "pcm_s16be",
         ]
         for name in ["a.wav", "b.mp3", "c.flac", "d.m4a", "e.opus", "f.aiff", "g.wma"] {
             let input = try make(name, picture: false, sound: true)

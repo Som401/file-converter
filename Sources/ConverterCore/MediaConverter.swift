@@ -120,8 +120,8 @@ enum MediaConverter {
         case .wav: settings += ["-c:a", isDeep ? "pcm_s24le" : "pcm_s16le"]
         case .aiff: settings += ["-c:a", isDeep ? "pcm_s24be" : "pcm_s16be"]
         case .flac: settings += ["-c:a", "flac"]
-        case .ogg: settings += ["-c:a", "libvorbis", "-q:a", String(Int((quality * 8).rounded()))]
-        case .opus: settings += ["-c:a", "libopus", "-b:a", bitrate]
+        // Homebrew's FFmpeg has no good Vorbis encoder, and OGG files can hold Opus too.
+        case .ogg, .opus: settings += ["-c:a", "libopus", "-b:a", bitrate]
         default: throw ConversionError.writeFailed
         }
         return settings
