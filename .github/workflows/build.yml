@@ -1,0 +1,22 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install webp
+      - run: swift test
+      - run: ./build.sh
+      - name: Check that the app starts
+        run: |
+          "dist/File Converter.app/Contents/MacOS/FileConverter" &
+          pid=$!
+          sleep 5
+          kill -0 $pid
+          kill $pid

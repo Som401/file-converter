@@ -1,0 +1,27 @@
+#!/bin/bash
+# Builds File Converter on this Mac and puts it in the Applications folder.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 14 ]; then
+    echo "File Converter needs macOS 14 or later. This Mac has $(sw_vers -productVersion)."
+    exit 1
+fi
+if ! xcode-select -p >/dev/null 2>&1; then
+    echo "Apple's developer tools are missing. Run this, finish the installer, then try again:"
+    echo "    xcode-select --install"
+    exit 1
+fi
+
+./build.sh
+
+TARGET="/Applications"
+[ -w "$TARGET" ] || { TARGET="$HOME/Applications"; mkdir -p "$TARGET"; }
+rm -rf "$TARGET/File Converter.app"
+cp -R "dist/File Converter.app" "$TARGET/"
+echo "Installed in $TARGET. Opening it now."
+open "$TARGET/File Converter.app"
+
+if [ ! -x /opt/homebrew/bin/cwebp ] && [ ! -x /usr/local/bin/cwebp ]; then
+    echo "Optional: to save files as WebP, run: brew install webp"
+fi
